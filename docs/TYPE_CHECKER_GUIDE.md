@@ -242,26 +242,25 @@ passados pelo parser, então cada teste se lê como a linguagem.
 | raiz | exemplos `point_full.rpy` e `point_declaration.rpy` tipam; os cinco programas inválidos falham com a mensagem esperada |
 
 ```bash
-cargo test --test type_checker_classes_tests   # 57 testes
-cargo test                                     # 693 testes
+cargo test --test type_checker_classes_tests   # 59 testes
+cargo test --all-targets --all-features       # 740 execuções, todas passando
 ```
 
 ---
 
 ## 9. Limitações atuais
 
-- O interpretador não executa classes: `cargo run` em um programa com classe termina com
-  `not implemented yet`.
 - Construtor com argumentos não existe: `Point(1, 2)` é erro de tipo.
 - Sem herança: `TClass` só é compatível com a mesma classe.
 - Comentários `#` não são aceitos pelo parser.
-- O type checker não roda no `cargo run` (ver seção 7).
+- Não há inferência de tipos para parâmetros ou retornos de função.
 
-## 10. Fora do escopo desta fase (FUTURE WORK)
+## 10. Implementado na fase 3 e trabalho futuro
 
-- Interpretador: representar instâncias em runtime e executar `FieldAccess`,
-  `MethodCall` e `FieldAssignment`.
+A fase 3 implementou instâncias em runtime, `FieldAccess`, `MethodCall`,
+`FieldAssignment`, integração do type checker ao `cargo run`, `_` como nome de descarte
+e pretty print completo de classes. Continuam fora do escopo:
+
 - Construtor com argumentos e o nó `New`.
 - Herança, sobrescrita, visibilidade e métodos estáticos.
-- Ligar o type checker ao `cargo run`, liberando `_` para redeclaração.
-- Pretty print completo de classes.
+- Inferência de tipos e polimorfismo.

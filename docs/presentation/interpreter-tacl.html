@@ -627,7 +627,10 @@ main:
 <section class="slide" data-title="IR estruturada">
   <div class="head"><div class="kicker">src/tacl/ir.rs</div><h1>Primeiro uma IR, depois o texto</h1></div>
   <div class="cols w-60 grow">
-<pre class="code xs"><span class="k">pub enum</span> <span class="t">Operand</span> { Var(Name), Temp(usize), Int(i32), Real(f64), Bool(bool), Str(String) }
+<pre class="code xs" style="font-size:14px"><span class="k">pub enum</span> <span class="t">Operand</span> {
+    Var(Name), Temp(usize), Int(i32),
+    Real(f64), Bool(bool), Str(String),
+}
 
 <span class="k">pub enum</span> <span class="t">Instruction</span> {
     Assign(Operand, Operand),
@@ -745,24 +748,29 @@ L8:
   <div class="head"><div class="kicker">src/tacl/print.rs</div><h1>O mesmo <code style="background:none;padding:0;font-size:.9em">Doc</code> do pretty printer de RPython</h1></div>
   <div class="cols w-60 grow">
     <div class="stack">
-<pre class="code xs"><span class="k">impl</span> <span class="t">ToDoc</span> <span class="k">for</span> <span class="t">Program</span> {
+<pre class="code xs" style="font-size:14px"><span class="k">impl</span> <span class="t">ToDoc</span> <span class="k">for</span> <span class="t">Program</span> {
     <span class="k">fn</span> to_doc(&amp;self) -&gt; Rc&lt;Doc&gt; {
         self.functions.iter()
             .map(|f| {
-                f.body.iter().fold(text(format!(<span class="s">"{}:"</span>, f.name)), |acc, i| {
+                f.body.iter().fold(
+                    text(format!(<span class="s">"{}:"</span>, f.name)),
+                    |acc, i| {
                     <span class="k">let</span> line = <span class="k">match</span> i {
-                        Instruction::Label(_) =&gt; concat(hardline(), text(i.to_string())),
-                        _ =&gt; nest(<span class="n">4</span>, concat(hardline(), text(i.to_string()))),
+                        Instruction::Label(_) =&gt;
+                            concat(hardline(), text(i.to_string())),
+                        _ =&gt; nest(<span class="n">4</span>, concat(
+                            hardline(), text(i.to_string()))),
                     };
                     concat(acc, line)
                 })
             })
-            .reduce(|acc, block| concat(acc, concat(hardline(), concat(hardline(), block))))
+            .reduce(|acc, block| concat(
+                acc, concat(hardline(),
+                concat(hardline(), block))))
             .unwrap_or_else(nil)
     }
 }</pre>
-      <div class="term" style="font-size:17px"><span class="p">$</span> cargo run -- examples/tacl/soma.rpy --tac soma.tac
-<span class="ok">imprime o TAC e salva em soma.tac</span></div>
+      <p class="small"><code>cargo run -- examples/tacl/soma.rpy --tac soma.tac</code><br>Imprime o TAC e salva em <code>soma.tac</code>.</p>
     </div>
     <div class="stack">
       <ul class="clean">
@@ -786,7 +794,7 @@ L8:
         <li>Literais <code>Int</code>, <code>Real</code>, <code>Bool</code> e <code>String</code>, variáveis, <code>val</code>/<code>var</code>, atribuição</li>
         <li>Operadores aritméticos e relacionais, <code>and</code>, <code>or</code>, <code>not</code></li>
         <li><code>if</code>, <code>elif</code>, <code>else</code>, <code>while</code>, <code>break</code>, <code>continue</code></li>
-        <li>Funções, chamadas (inclusive da stdlib) e <code>return</code></li>
+        <li>Funções sem sobrecarga, chamadas (inclusive da stdlib) e <code>return</code></li>
       </ul>
     </div>
     <div class="stack">
@@ -795,7 +803,7 @@ L8:
         <li>Classes e acesso a membros</li>
         <li>Listas, tuplas e <code>for</code> (itera coleções)</li>
         <li>ADTs, <code>Result</code>/<code>Maybe</code> e lambdas</li>
-        <li>Testes, asserts e meta statements</li>
+        <li>Funções sobrecarregadas, testes, asserts e meta statements</li>
       </ul>
       <div class="term" style="font-size:16px"><span class="p">$</span> cargo run -- examples/classes/point_full.rpy --tac x.tac
 <span class="err">[TAC Error] unsupported construct: ClassDef</span></div>
@@ -809,8 +817,8 @@ L8:
   <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">cargo test --all-targets --all-features</div><h1>Cada comportamento novo tem um teste</h1></div>
   <div class="cols w-40 grow">
     <div class="stack">
-      <div><div class="big-num">42</div><div class="num-label">testes novos nesta fase</div></div>
-      <div><div class="big-num" style="color:var(--ink)">736</div><div class="num-label">testes na suíte inteira, todos passando</div></div>
+      <div><div class="big-num">46</div><div class="num-label">testes de integração adicionados nesta fase e na revisão</div></div>
+      <div><div class="big-num" style="color:var(--ink)">740</div><div class="num-label">execuções no <code>cargo test --all-targets --all-features</code>, todas passando</div></div>
     </div>
     <table>
       <thead><tr><th>Arquivo</th><th>O que verifica</th></tr></thead>
@@ -819,8 +827,8 @@ L8:
         <tr><td class="mono">class_interpreter_fields (6)</td><td>defaults, instâncias frescas, aliasing, campos aninhados, erros</td></tr>
         <tr><td class="mono">class_interpreter_methods (8)</td><td>identidade de instâncias, <code>Unit</code> sem <code>return</code>, <code>self</code>, aliases, recursão, visibilidade global, receptores aninhados</td></tr>
         <tr><td class="mono">cli_tests (8)</td><td><code>point_full</code> roda, programa mal tipado nunca executa, <code>--tac</code> salva o arquivo</td></tr>
-        <tr><td class="mono">pretty_print (4 novos)</td><td>formatação de classe, comandos compostos e round trip</td></tr>
-        <tr><td class="mono">tac_lowering (13)</td><td>uma receita por teste, rótulos frescos, nomes reservados, construções recusadas, golden files</td></tr>
+        <tr><td class="mono">pretty_print (5 novos)</td><td>formatação de classe, comandos compostos e round trip</td></tr>
+        <tr><td class="mono">tac_lowering (14)</td><td>uma receita por teste, rótulos frescos, nomes reservados, construções recusadas, golden files</td></tr>
       </tbody>
     </table>
   </div>
@@ -828,7 +836,7 @@ L8:
 
 <!-- 20. PRs -->
 <section class="slide" data-title="Divisão dos PRs">
-  <div class="head"><div class="kicker">Rastreabilidade</div><h1>Sete PRs pequenos, empilhados em ordem</h1></div>
+  <div class="head"><div class="kicker">Rastreabilidade</div><h1>Sete PRs empilhados por dependência</h1></div>
   <div class="prs" style="grid-template-columns:repeat(4,1fr)">
     <div class="pr">
       <div class="id">PR #14</div>
@@ -866,7 +874,6 @@ L8:
       <ul class="clean"><li>README e guias</li><li>Estes slides</li></ul>
     </div>
   </div>
-  <p class="small" style="margin-top:var(--sp-4)">Detalhes em docs/TACL_GUIDE.md e docs/sdd/part-3-interpreter-tacl/.</p>
 </section>
 
 <!-- 21. Encerramento -->

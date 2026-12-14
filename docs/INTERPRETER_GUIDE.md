@@ -62,8 +62,8 @@ pub struct ClassInstance {
   um campo) compartilha o mesmo armazenamento. Por isso `val q = p; q.x = 9;` é visível
   por `p`, como em Python.
 - **`RefCell`**: permite mutar campos a partir de uma referência compartilhada.
-- **Igualdade por identidade** (`Rc::ptr_eq`): duas instâncias são iguais só se forem o
-  mesmo objeto. Comparar conteúdo poderia entrar em laço com auto-referência.
+- **Igualdade por identidade**: duas instâncias são iguais quando têm a mesma classe e
+  compartilham o mesmo mapa de campos (`Rc::ptr_eq`). Comparar conteúdo poderia entrar em laço com auto-referência.
 - **`Debug` finito**: mostra o nome da classe e os nomes dos campos, nunca os valores,
   então uma instância que aponta para si mesma não estoura a pilha.
 
@@ -209,7 +209,7 @@ cargo test --all-targets --all-features
 | `tests/pretty_print_tests.rs` | formatação de classes e round trip |
 | `tests/tac_lowering_tests.rs` | receitas de TAC, funções, construções não suportadas, golden |
 
-A suíte completa tem 736 testes, e o CI roda o mesmo comando em PRs para `develop` e `main`.
+O comando completo executa 740 testes (a suíte unitária também roda no alvo binário), todos passando. O CI roda o mesmo `cargo test --all-targets --all-features` em PRs para `develop` e `main`.
 
 ## 10. Limitações atuais
 

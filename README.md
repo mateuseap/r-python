@@ -4,7 +4,7 @@
 [![GitHub issues](https://img.shields.io/github/issues/UnBCIC-TP2/r-python)](https://github.com/UnBCIC-TP2/r-python/issues)
 [![CI Status](https://img.shields.io/github/actions/workflow/status/UnBCIC-TP2/r-python/ci.yml?branch=main&label=ci-status&color=blue)](https://github.com/UnBCIC-TP2/r-python/actions)
 
-RPython is a statically typed, interpreted language with Python-inspired syntax. Unlike Python, it uses explicit `end` delimiters instead of indentation and requires type annotations on function signatures. The entire toolchain—lexer, parser, type checker, interpreter, and standard library—is implemented in Rust.
+RPython is a statically typed, interpreted language with Python-inspired syntax. Unlike Python, it uses explicit `end` delimiters instead of indentation and requires type annotations on function signatures. The entire toolchain:lexer, parser, type checker, interpreter, and standard library:is implemented in Rust.
 
 > **Tip:** View `README.md` in *Raw* mode on GitHub to copy code snippets without HTML rendering.
 
@@ -89,20 +89,20 @@ RPython uses explicit, static types for function parameters and return values. V
 
 ### Built-in Types
 
-- `Int` — 32-bit signed integer
-- `Real` — 64-bit floating point
-- `Boolean` — `True` or `False`
-- `String` — UTF-8 text
-- `Unit` — returned by side-effect-only functions (equivalent to `void`)
-- `Any` — escape hatch; matches any type (used sparingly)
+- `Int` : 32-bit signed integer
+- `Real` : 64-bit floating point
+- `Boolean` : `True` or `False`
+- `String` : UTF-8 text
+- `Unit` : returned by side-effect-only functions (equivalent to `void`)
+- `Any` : escape hatch; matches any type (used sparingly)
 
 ### Composite Types
 
-- `List[T]` — homogeneous list of elements of type `T`
-- `Tuple[T1, T2, ...]` — fixed-size, heterogeneous tuple
-- `Maybe[T]` — optional value (`Just(value)` or `Nothing`)
-- `Result[Ok, Err]` — success/failure carrier (`Ok(value)` or `Err(error)`)
-- `fn(T1, T2) -> R` — first-class function type
+- `List[T]` : homogeneous list of elements of type `T`
+- `Tuple[T1, T2, ...]` : fixed-size, heterogeneous tuple
+- `Maybe[T]` : optional value (`Just(value)` or `Nothing`)
+- `Result[Ok, Err]` : success/failure carrier (`Ok(value)` or `Err(error)`)
+- `fn(T1, T2) -> R` : first-class function type
 
 ---
 
@@ -232,15 +232,15 @@ RPython provides two monadic types for representing optional or fallible values:
 
 ### Type Definitions
 
-- `Maybe[T]` — Optional value: `Just(value)` or `Nothing`
-- `Result[Ok, Err]` — Success/failure: `Ok(value)` or `Err(error)`
+- `Maybe[T]` : Optional value: `Just(value)` or `Nothing`
+- `Result[Ok, Err]` : Success/failure: `Ok(value)` or `Err(error)`
 
 ### Available Operations
 
-- `isNothing(maybe)` — returns `True` if the value is `Nothing`
-- `isError(result)` — returns `True` if the value is `Err`
-- `unwrap(value)` — extracts the inner value (panics if `Nothing` or `Err`)
-- `tryUnwrap(value)` — extracts or propagates errors automatically
+- `isNothing(maybe)` : returns `True` if the value is `Nothing`
+- `isError(result)` : returns `True` if the value is `Err`
+- `unwrap(value)` : extracts the inner value (panics if `Nothing` or `Err`)
+- `tryUnwrap(value)` : extracts or propagates errors automatically
 
 > Note: `Just(value)`, `Nothing`, `Ok(value)`, and `Err(error)` are supported as expression syntax.
 
@@ -338,14 +338,14 @@ src/
 
 ### Key Modules
 
-- **`ir/ast.rs`** — Defines `Expression`, `Statement`, `Type`, `Function`, and ADT structures.
-- **`parser/parser_stmt.rs`** — Parses statements (`if`, `while`, `for`, `def`, `break`, `continue`, etc.).
-- **`parser/parser_expr.rs`** — Parses expressions (literals, operators, function calls).
-- **`type_checker/`** — Validates types; checks function signatures and return types.
-- **`interpreter/statement_execute.rs`** — Executes statements; handles loops with `break`/`continue`.
-- **`interpreter/expression_eval.rs`** — Evaluates expressions; dispatches metabuiltin calls.
-- **`stdlib/standard_library.rs`** — Implements the metabuiltins table and its built-in functions.
-- **`pretty_print/`** — AST-to-source formatter (see below).
+- **`ir/ast.rs`** : Defines `Expression`, `Statement`, `Type`, `Function`, and ADT structures.
+- **`parser/parser_stmt.rs`** : Parses statements (`if`, `while`, `for`, `def`, `break`, `continue`, etc.).
+- **`parser/parser_expr.rs`** : Parses expressions (literals, operators, function calls).
+- **`type_checker/`** : Validates types; checks function signatures and return types.
+- **`interpreter/statement_execute.rs`** : Executes statements; handles loops with `break`/`continue`.
+- **`interpreter/expression_eval.rs`** : Evaluates expressions; dispatches metabuiltin calls.
+- **`stdlib/standard_library.rs`** : Implements the metabuiltins table and its built-in functions.
+- **`pretty_print/`** : AST-to-source formatter (see below).
 - **`tacl/`**: lowers a type-checked program to three-address code and prints it (see [Three-Address Code](#three-address-code-tac)).
 
 ### Pretty Printer

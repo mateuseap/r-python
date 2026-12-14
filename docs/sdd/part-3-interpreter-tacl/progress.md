@@ -2,7 +2,7 @@
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: IMPLEMENT
-CURRENT TASK: waiting for the user to merge #14 to #20 and release #21.
+CURRENT TASK: waiting for the user to merge #14 to #20; release PR will follow only after `develop` contains the stack.
 CURRENT BRANCH: docs/part-3-delivery
 BASE BRANCH: develop
 
@@ -31,7 +31,7 @@ IN PROGRESS:
 - #20 delivery.
 
 REMAINING:
-- Release PR #21 (open only), homelab `compilers.lab.mateuseap.com` showcase.
+- Merge the reviewed stack #14 to #20; open a fresh release PR only after `develop` contains it.
 - B1-03 and B2-01 through B2-10.
 - REL-01 through REL-03.
 
@@ -44,7 +44,7 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (736 passed with all features)
+- `cargo test --all-targets --all-features` (740 test executions passed with all features)
 - `cargo test --test class_runtime_values_tests` (3 passed)
 - `cargo test --test class_interpreter_fields_tests` (6 passed)
 - `cargo test --test class_interpreter_methods_tests` (7 passed)
@@ -91,6 +91,6 @@ DEPLOYMENT STATE: homelab showcase deployed (ArgoCD `compilers-showcase` Synced,
 LIVE VERIFICATION STATE: all six showcase paths return 200 over valid TLS; `fj.lab` returns 404
 BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
 
-RELEASE PR: #21 (`develop` to `main`) open, not merged
+RELEASE PR: #21 closed as premature because `develop` did not yet contain #14 to #20; reopen after the stack lands
 HOMELAB: mateuseap/homelab#346 (develop) and #347 (release) merged; `compilers.lab.mateuseap.com` live with landing, `/fj/`, and the three R-Python decks; `fj.lab.mateuseap.com` removed and its namespace deleted. Decks are pinned to r-python commit a56fcd4 (from #20); bump `RP_SHA` in `apps/compilers-showcase/deployment.yaml` to the r-python `main` revision after #21 lands.
-EXACT NEXT ACTION: on explicit user command only, merge r-python #14 to #20 in order, then #21; then bump `RP_SHA` in the homelab through a `chore(compilers-showcase)` PR to develop and a `chore(release)` PR to main.
+EXACT NEXT ACTION: on explicit user command only, merge r-python #14 to #20 in order, then open and merge a fresh release PR; then bump `RP_SHA` in the homelab through a `chore(compilers-showcase)` PR to develop and a `chore(release)` PR to main.

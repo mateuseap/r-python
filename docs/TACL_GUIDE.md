@@ -87,11 +87,11 @@ Veja `examples/tacl/controle.rpy` e `examples/tacl/controle.tac` para `while`, `
 
 Suportado: literais `Int`, `Real`, `Bool` e `String`, variáveis, `val`/`var`, atribuição,
 operadores aritméticos e relacionais, `and`, `or`, `not`, `if`, `elif`, `else`, `while`,
-`break`, `continue`, funções, chamadas (incluindo funções da biblioteca padrão) e `return`.
+`break`, `continue`, funções sem sobrecarga, chamadas (incluindo funções da biblioteca padrão) e `return`. Funções não-`Unit` precisam retornar um valor em todos os caminhos; overloads são recusados porque o formato TAC usa somente o nome como rótulo e destino de `call`.
 
 Fora do contrato, com erro explícito `[TAC Error] unsupported construct: <Variante>`:
 listas, tuplas, `for` (itera coleções), ADTs, `Result`/`Maybe`, lambdas, classes e
-acesso a membros, testes, asserts e meta statements. Classes ficam de fora porque layout
+acesso a membros, funções sobrecarregadas, testes, asserts e meta statements. Classes ficam de fora porque layout
 de objetos e despacho de métodos não fazem parte do TAC visto na disciplina.
 
 ## 6. Testes
