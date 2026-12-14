@@ -1,6 +1,6 @@
 use super::statement_execute::Computation;
 use crate::environment::environment::{Environment, FuncOrVar};
-use crate::ir::ast::{Expression, FuncSignature, Name, Statement, Type};
+use crate::ir::ast::{ClassInstance, Expression, FuncSignature, Name, Statement, Type};
 use crate::stdlib::standard_library::get_metabuiltins_table;
 use crate::type_checker::check_expr;
 
@@ -34,6 +34,7 @@ pub fn eval(exp: Expression, env: &Environment<Expression>) -> Result<Expression
         Expression::IsError(e) => eval_iserror_expression(*e, env),
         Expression::IsNothing(e) => eval_isnothing_expression(*e, env),
         Expression::FuncCall(name, args) => eval_function_call(name, args, env),
+        Expression::FieldAccess(obj, field) => eval_field_access(*obj, field, env),
         Expression::ListValue(values) => eval_list_value(values, env),
         Expression::Tuple(values) => eval_tuple_value(values, env),
         _ if is_constant(exp.clone()) => Ok(ExpressionResult::Value(exp)),
@@ -458,12 +459,71 @@ pub fn eval_lookup(
     }
 }
 
+pub(crate) fn eval_class_receiver(
+    obj: Expression,
+    env: &Environment<Expression>,
+) -> Result<Result<ClassInstance, Expression>, String> {
+    match eval(obj, env)? {
+        ExpressionResult::Value(Expression::ClassInstance(instance)) => Ok(Ok(instance)),
+        ExpressionResult::Value(other) => Err(format!(
+            "[Runtime Error] only class instances have fields, found {:?}.",
+            other
+        )),
+        ExpressionResult::Propagate(value) => Ok(Err(value)),
+    }
+}
+
+fn eval_field_access(
+    obj: Expression,
+    field: Name,
+    env: &Environment<Expression>,
+) -> Result<ExpressionResult, String> {
+    let instance = match eval_class_receiver(obj, env)? {
+        Ok(instance) => instance,
+        Err(value) => return Ok(ExpressionResult::Propagate(value)),
+    };
+    let fields = instance.fields.borrow();
+    fields
+        .get(&field)
+        .cloned()
+        .map(ExpressionResult::Value)
+        .ok_or_else(|| {
+            format!(
+                "[Runtime Error] class '{}' has no field '{}'.",
+                instance.class_name, field
+            )
+        })
+}
+
 // Function call
 pub fn eval_function_call(
     func_name: Name,
     args: Vec<Expression>,
     env: &Environment<Expression>,
 ) -> Result<ExpressionResult, String> {
+    if let Some(class) = env.lookup_class(&func_name).cloned() {
+        if !args.is_empty() {
+            return Err(format!(
+                "[Runtime Error] class '{}' has no constructor with arguments.",
+                func_name
+            ));
+        }
+
+        let mut fields = std::collections::HashMap::new();
+        for field in class.fields {
+            let value = match eval(*field.initializer, env)? {
+                ExpressionResult::Value(value) => value,
+                ExpressionResult::Propagate(value) => {
+                    return Ok(ExpressionResult::Propagate(value))
+                }
+            };
+            fields.insert(field.name, value);
+        }
+        return Ok(ExpressionResult::Value(Expression::ClassInstance(
+            ClassInstance::new(func_name, fields),
+        )));
+    }
+
     let mut actual_arg_values = Vec::new();
     let mut actual_arg_types = Vec::new();
     for arg in args.iter() {
@@ -1049,6 +1109,7 @@ fn is_constant(exp: Expression) -> bool {
         Expression::CReal(_) => true,
         Expression::CString(_) => true,
         Expression::CNothing => true,
+        Expression::ClassInstance(_) => true,
         _ => false,
     }
 }

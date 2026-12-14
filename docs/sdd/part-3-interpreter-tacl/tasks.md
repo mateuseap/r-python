@@ -3,8 +3,8 @@
 ## Phase 3A: interpreter foundation
 
 - [x] P3-01 Add shared runtime class-instance representation, safe debug/equality behavior, and focused identity test.
-- [ ] P3-02 Execute class declarations and instantiate fresh field defaults, including defaults that instantiate earlier classes.
-- [ ] P3-03 Evaluate field access and field assignment through direct and nested receivers.
+- [x] P3-02 Execute class declarations and instantiate fresh field defaults, including defaults that instantiate earlier classes.
+- [x] P3-03 Evaluate field access and field assignment through direct and nested receivers.
 - [ ] P3-04 Evaluate method calls with implicit `self`, arguments, explicit/implicit `Unit` returns, global function visibility, recursive method calls, and class visibility.
 - [ ] P3-05 Add interpreter integration tests for valid examples, aliasing, nested access, fresh defaults, and runtime errors.
 - [ ] P3-06 Integrate type checking into normal CLI before execution; add CLI success and rejection tests.
@@ -56,46 +56,24 @@ Core TACL implementation is unblocked. Interpreter and B1-03 can proceed indepen
 
 ## Planned pull request stack
 
-Each PR targets the branch immediately above it while stacked. After its parent merges, retarget the next PR to `develop`, preserving the workflow used for phases 1 and 2.
-
-### Class interpreter and source pretty printer
+PRs remain open until the user explicitly asks to merge them. No PR, commit, documentation, or deployment text includes AI attribution.
 
 | PR | Branch | Parent | Tasks | Acceptance evidence |
 |---|---|---|---|---|
-| C1 | `feature/class-runtime-values` | `develop` | P3-01 | Shared instance identity, safe debug/equality, focused tests |
-| C2 | `feature/class-instantiation` | C1 | P3-02 | `ClassDef`, fresh defaults, earlier-class defaults |
-| C3 | `feature/class-field-runtime` | C2 | P3-03 | Direct/nested reads and writes, runtime errors |
-| C4 | `feature/class-method-runtime` | C3 | P3-04 | `self`, args, calls, recursion, visibility, implicit `Unit` |
-| C5 | `test/class-interpreter-integration` | C4 | P3-05 | Examples, aliases, nested access, fresh instances, failures |
-| C6 | `feature/typechecked-execution-cli` | C5 | P3-06 | Normal CLI executes valid and rejects invalid programs |
-| C7 | `feature/class-source-pretty-printer` | C6 | P3-07 | Full class formatting and parse-print-parse tests |
-| C8 | `ci/develop-verification` | C7 | P3-08, P3-13 | CI on `develop`, full checks, independent review fixes |
+| #14 | `feature/class-runtime-values` | `develop` | P3-01 | Shared instance identity, safe debug/equality, focused tests |
+| #15 | `feature/class-instantiation` | #14 | P3-02, P3-03 | Class registration, fresh defaults, nested fields, aliases, runtime errors |
+| #16 | `feature/class-methods` | #15 | P3-04, P3-05 | `self`, args, calls, recursion, visibility, implicit `Unit`, examples |
+| #17 | `feature/typechecked-cli-pretty-printer` | #16 | P3-06, P3-07 | Type-checked CLI and complete RPython source pretty printer |
+| #18 | `feature/tac-core` | `develop` | B1-03, B2-01 to B2-03 | TAC IR, expressions, short circuit, branches, loops |
+| #19 | `feature/tac-output` | #18 | B2-04 to B2-10 | Functions, calls, TAC pretty printer, file CLI, golden tests, TAC docs |
+| #20 | `docs/part-3-delivery` | integrated `develop` | P3-08 to P3-13 | README, guide, presentation, CI, final review |
+| #21 | release PR | `develop` to `main` | REL-01, REL-02 | Open release PR only; merge only on explicit user command |
 
-### TAC IR and TAC pretty printer
+### Final homelab delivery
 
-| PR | Branch | Parent | Tasks | Acceptance evidence |
-|---|---|---|---|---|
-| T1 | `feature/tacl-ir` | `develop` | B1-03, B2-01 | Supported subset, typed TAC IR, deterministic allocators |
-| T2 | `feature/tacl-expression-lowering` | T1 | B2-02 | Literals, variables, assignments, arithmetic, relational ops, short circuit |
-| T3 | `feature/tacl-control-flow` | T2 | B2-03 | `if`, chains, loops, `break`, `continue`, golden tests |
-| T4 | `feature/tacl-functions` | T3 | B2-04, B2-05 | Functions, params, calls, returns, explicit unsupported constructs |
-| T5 | `feature/tacl-pretty-printer` | T4 | B2-06 | Stable line-oriented TAC rendering with golden tests |
-| T6 | `feature/tacl-file-cli` | T5 | B2-07, B2-08 | `.rpy` input to saved TAC file, exit codes, CLI tests |
-| T7 | `docs/tacl-guide` | T6 | B2-09, B2-10 | Usage, format, subset, examples, final review |
-
-### Final documentation and release
-
-Merge C8 and T7 into `develop` before final documentation so guide and slides describe verified commit state rather than planned behavior.
-
-| PR | Branch | Parent | Tasks | Acceptance evidence |
-|---|---|---|---|---|
-| D1 | `docs/part-3-guide` | `develop` | P3-09, P3-10, P3-12 | README and implementation guide match released behavior |
-| D2 | `docs/part-3-presentation` | D1 | P3-11 | Presentation deck, examples, architecture, demo, test totals, PR traceability |
-| R1 | release PR `develop` to `main` | `develop` | REL-01, REL-02 | Required checks pass and release revision is verified |
-| cleanup | no PR | after R1 | REL-03 | Merged topic branches pruned safely |
+After #21 is explicitly merged and verified, deploy a static `compilers.lab.mateuseap.com` showcase from the homelab GitOps repository. It replaces `fj.lab.mateuseap.com` and groups the Featherweight Java seminar plus R-Python parser, type checker, interpreter, TAC, and pretty-printer presentations. Bring up and verify `compilers` before removing `fj`.
 
 ### Pretty-printer scope
 
-- C7 is the existing RPython AST-to-source pretty printer: complete formatting of class declarations, fields, methods, accesses, calls, and assignments.
-- T5 is the bonus TAC pretty printer: deterministic formatting of the dedicated TAC IR.
-- T6 writes T5 output to the requested file. These are separate features and separate PRs.
+- #17 completes the existing RPython AST-to-source pretty printer.
+- #19 adds the bonus TAC pretty printer and saves formatted TAC to a requested file.
