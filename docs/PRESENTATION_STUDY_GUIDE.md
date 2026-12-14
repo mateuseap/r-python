@@ -20,7 +20,7 @@ Ele não substitui os outros guias. Use-o como índice de estudo e roteiro de ba
 
 ### Fase 2 em uma frase
 
-O type checker registra classes no `Environment<Type>`, valida campos e métodos, tipa instanciação, acesso a membros e chamadas, e rejeita o programa antes de qualquer execução inválida.
+O type checker registra classes no `Environment<Type>`, valida campos e métodos, tipa instanciação, acesso a membros e chamadas, e rejeita programas mal tipados antes da execução.
 
 ### Fase 3 em uma frase
 
@@ -28,7 +28,7 @@ O interpretador representa cada objeto como uma instância com campos compartilh
 
 ### Bônus TAC em uma frase
 
-O compilador baixa a AST tipada para uma IR estruturada de três endereços, cria temporários e rótulos determinísticos, preserva curto-circuito e fluxo de controle, formata a IR e salva o resultado em arquivo.
+O compilador baixa a AST, já aceita pelo type checker, para uma IR estruturada de três endereços, cria temporários e rótulos determinísticos, preserva curto-circuito e fluxo de controle, formata a IR e salva o resultado em arquivo.
 
 ### Pipeline completo
 
@@ -90,7 +90,7 @@ Resultados esperados:
 
 ### Passo 4: estude o TAC
 
-1. Veja os slides 13 a 19 da apresentação da fase 3.
+1. Veja os slides 13 a 18 da apresentação da fase 3.
 2. Leia `docs/TACL_GUIDE.md` inteiro.
 3. Abra os PRs #18 e #19.
 4. Compare cada `.rpy` com seu `.tac` em `examples/tacl/`.
@@ -123,7 +123,7 @@ Abra o PR #20. Ele mostra problemas encontrados por revisão adversarial e por q
 | #17 | CLI tipado e pretty print de classes | `src/main.rs`, `ClassDef::to_doc` | `cli_tests.rs`, round trips |
 | #18 | IR TAC, expressões e controle | `src/tacl/ir.rs`, `expr`, `short_circuit`, `stmt`, `if_chain` | primeiros testes de `tac_lowering_tests.rs` |
 | #19 | Funções, printer e arquivo TAC | `call`, `function`, `ToDoc for Program`, `--tac` | goldens em `examples/tacl/` |
-| #20 | Revisão adversarial e material final | retorno obrigatório, overload TAC, round trip do printer | 741 execuções verdes |
+| #20 | Revisão adversarial e material final | retorno obrigatório, overload TAC, round trip do printer | 742 execuções verdes |
 
 A pilha #14 a #20 está aberta e cada PR depende do anterior. O release antigo #21 foi fechado porque `develop` ainda não contém essa pilha. Um novo release só deve ser aberto depois dos merges.
 
@@ -180,14 +180,13 @@ Ordem importante:
 
 1. rejeita classe duplicada;
 2. rejeita colisão com variável ou função;
-3. registra a classe antes de checar os membros;
-4. valida nomes e tipos dos campos;
+3. registra a classe inteira (campos e assinaturas dos métodos) antes de checar os membros;
+4. rejeita campos duplicados e valida os tipos dos campos;
 5. exige inicializadores fechados;
 6. impede construção recursiva direta da própria classe;
 7. valida defaults contra o tipo declarado;
-8. exige primeiro parâmetro `self: NomeDaClasse` em cada método;
-9. registra todas as assinaturas;
-10. checa os corpos depois.
+8. rejeita métodos duplicados e exige primeiro parâmetro `self: NomeDaClasse` em cada método;
+9. checa os corpos depois, cada um sob o nome qualificado `Classe.metodo`, que nenhuma chamada consegue escrever (então um método não chama a si mesmo sem receptor).
 
 ### Por que registrar a classe antes dos membros?
 
@@ -195,7 +194,7 @@ Para permitir que seus próprios campos e métodos mencionem o tipo da classe. S
 
 ### Por que checar corpos depois das assinaturas?
 
-Para permitir que um método chame outro declarado abaixo, inclusive recursivamente.
+Para que todas as assinaturas estejam validadas antes de qualquer corpo. Um método pode chamar outro declarado abaixo (via `self.outro()`) porque a classe inteira foi registrada no passo 3.
 
 ## 4.4 `self` é explícito na definição e implícito na chamada
 
@@ -242,7 +241,7 @@ Não diga que o parâmetro `x` de um método é `var`: parâmetros são mapeados
 `statement_guarantees_return` em `src/type_checker/statement_type_checker.rs:436` faz uma análise estrutural:
 
 - `return` garante retorno;
-- bloco/sequência garantem se algum statement alcançado garante retorno;
+- bloco/sequência garantem se algum statement do bloco garante retorno (análise estrutural, sem alcançabilidade);
 - `if` garante somente com `else` e retorno nos dois lados;
 - `IfChain` garante somente com `else` e todos os ramos retornando;
 - laços são conservadores: não são considerados retorno garantido.
@@ -276,7 +275,7 @@ Clonar uma expressão de instância deve criar um alias, não uma cópia indepen
 val a = Counter();
 val b = a;
 b.n = 9;
-val x = a.n;  // 9
+assert(a.n == 9, "alias");
 ```
 
 ### Por que `RefCell`?
@@ -362,7 +361,7 @@ Fluxo:
 6. avalia os argumentos explícitos;
 7. chama `call_user_function`.
 
-`call_user_function`, em `src/interpreter/expression_eval.rs:555`, é compartilhada por funções e métodos. Ela cria um ambiente novo, copia funções e classes globais, liga parâmetros e executa o corpo.
+`call_user_function`, em `src/interpreter/expression_eval.rs:555`, é compartilhada por funções e métodos. Ela cria um ambiente novo, copia as funções e classes visíveis no ponto da chamada (variáveis não são copiadas, então globais não são visíveis dentro de funções), liga parâmetros e executa o corpo.
 
 ### Por que copiar classes para o ambiente da chamada?
 
@@ -386,11 +385,11 @@ Abra `src/main.rs`.
 
 Ordem:
 
-1. lê arquivo;
-2. faz parse;
+1. valida os argumentos (uso inválido sai com código 2);
+2. lê o arquivo (sem arquivo, roda um programa de demonstração embutido) e faz parse;
 3. exige que toda entrada tenha sido consumida;
 4. roda `check_stmt` em todos os statements;
-5. se `--tac` foi passado, baixa e grava TAC;
+5. se `--tac` foi passado, baixa para TAC, grava no arquivo e também imprime no stdout;
 6. caso contrário, interpreta.
 
 ### Pergunta provável
@@ -418,7 +417,7 @@ Os tipos centrais são:
 
 > Não baixo direto para strings. A IR separa semântica da tradução e layout. Posso testar a sequência de instruções sem depender de espaços, e testar o printer separadamente.
 
-## 6.2 Contrato de `lower_expr`
+## 6.2 Contrato de `Lowerer::expr`
 
 No código, `Lowerer::expr` retorna:
 
@@ -642,7 +641,7 @@ Mostre `@parameterN`, `param`, `call` e temporário de retorno.
 
 ```bash
 cargo run -- examples/tacl/controle.rpy --tac /tmp/controle.tac
-less /tmp/controle.tac
+cat /tmp/controle.tac
 ```
 
 Aponte:
@@ -671,7 +670,7 @@ cargo test --test tac_lowering_tests
 cargo test --all-targets --all-features
 ```
 
-Estado revisado: 741 execuções, 0 falhas.
+Estado revisado: 742 execuções, 0 falhas.
 
 ---
 
@@ -740,7 +739,7 @@ Pelo ambiente semântico. O parser gera `FuncCall`; checker e interpretador cons
 
 ### Por que método não vira função global?
 
-Métodos pertencem à declaração da classe e são encontrados pelo tipo do receptor. Registrá-los globalmente causaria colisões entre classes com métodos de mesmo nome e permitiria chamar `get_x()` sem objeto.
+Métodos pertencem à declaração da classe e são encontrados pelo tipo do receptor. Registrá-los globalmente causaria colisões entre classes com métodos de mesmo nome e permitiria chamar `get_x()` sem objeto. Isso vale também dentro do próprio corpo do método, que é checado sob o nome qualificado `Classe.metodo`.
 
 ### Como `self` é ligado?
 
@@ -780,7 +779,7 @@ O salto sobre o segundo operando aparece antes das instruções que calculam ess
 
 ### Por que `not` não precisa de rótulos?
 
-A IR possui `Unary(destination, Not, operand)`, então `not e` pode ser uma única instrução. `and` e `or` precisam de rótulos por causa do curto-circuito.
+A IR possui `Unary(t, UnaryOp::Not, x)`, impresso como `t = !x`, então `not e` pode ser uma única instrução. `and` e `or` precisam de rótulos por causa do curto-circuito.
 
 ### Como `break` e `continue` funcionam em laços aninhados?
 
@@ -800,7 +799,7 @@ Porque isso mistura semântica e layout. A IR implementa `Display` por instruç�
 
 ### Como vocês validaram o pretty printer?
 
-Com round trips: parse, pretty print, parse novamente e comparação estrutural da AST. A revisão final percorreu todos os `.rpy` parseáveis em `examples/` e nas fixtures beecrowd.
+Com round trips: parse, pretty print, parse novamente e comparação estrutural da AST. Os testes automatizados (`class_examples_round_trip` e os round trips em `tests/pretty_print_tests.rs`) cobrem os exemplos de classe e as construções principais; além disso, uma verificação manual registrada no PR #20 percorreu todos os `.rpy` parseáveis em `examples/` e nas fixtures beecrowd. O printer de TAC é coberto por goldens (`golden_examples_match_saved_tac`).
 
 ### O que ficou fora do escopo?
 

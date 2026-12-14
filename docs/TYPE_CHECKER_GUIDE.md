@@ -242,8 +242,8 @@ passados pelo parser, então cada teste se lê como a linguagem.
 | raiz | exemplos `point_full.rpy` e `point_declaration.rpy` tipam; os cinco programas inválidos falham com a mensagem esperada |
 
 ```bash
-cargo test --test type_checker_classes_tests   # 59 testes
-cargo test --all-targets --all-features       # 741 execuções, todas passando
+cargo test --test type_checker_classes_tests   # 60 testes
+cargo test --all-targets --all-features       # 742 execuções, todas passando
 ```
 
 ---
