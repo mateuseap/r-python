@@ -13,9 +13,9 @@
 
 ## Bonus B1: TACL contract
 
-- [ ] B1-01 Obtain professor's expected TACL grammar or representative output.
-- [ ] B1-02 Record supported RPython subset and mappings for expressions, branches, loops, functions, and calls.
-- [ ] B1-03 Decide class lowering contract: native object instructions or desugaring.
+- [x] B1-01 Obtain professor's expected TAC grammar or representative output.
+- [x] B1-02 Record core mappings for expressions, short-circuit booleans, branches, loops, functions, and calls.
+- [ ] B1-03 Define supported RPython subset and class lowering contract: native object instructions, desugaring, or explicit exclusion.
 
 ## Bonus B2: TACL implementation
 
@@ -36,4 +36,4 @@
 
 `B1-01 -> B1-02 -> B1-03 -> B2-01 -> (B2-02, B2-03, B2-04) -> B2-05 -> B2-06 -> B2-07 -> B2-08 -> B2-09 -> B2-10`
 
-Interpreter and TACL contract discovery can proceed independently. TACL implementation must wait for B1-01 because exact output syntax is a product requirement.
+Core TACL implementation is unblocked. Interpreter and B1-03 can proceed independently. B2-02 through B2-04 may implement the confirmed core subset while class and other RPython-specific constructs remain explicit lowering errors until B1-03 resolves them.

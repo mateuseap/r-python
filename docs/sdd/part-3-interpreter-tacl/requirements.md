@@ -45,6 +45,41 @@ Parser and static type checking for classes are complete on `develop`. Part 3 mu
 - Native code generation or TACL execution.
 - Optimizing generated TACL.
 
-## Open requirement
+## TAC textual contract
 
-Exact TACL grammar expected by professor is not present in repository. Before implementing bonus, confirm instruction vocabulary and syntax, including functions, calls, parameters, branches, returns, lists, ADTs, and classes. Until confirmed, architecture and task boundaries are valid, but textual TACL syntax remains provisional.
+References:
+
+- *Compilers: Principles, Techniques, and Tools*, intermediate-representation and three-address-code material.
+- `10-tac-essencial.md`, course reference supplied on 2026-12-13.
+
+Canonical vocabulary and layout:
+
+```text
+temp1 = left op right
+x = temp1
+L1:
+goto L2
+if condition goto L1
+ifFalse condition goto L2
+param value
+temp2 = call function_name, 2
+call procedure_name, 1
+formal = @parameter0
+return value
+```
+
+Rules:
+
+- Every non-trivial expression is recursively evaluated before use.
+- Each TAC instruction has at most one operator.
+- Temporaries use deterministic names `temp1`, `temp2`, and so on.
+- Labels use deterministic names `L1`, `L2`, and so on.
+- Structured control flow becomes labels plus conditional and unconditional jumps.
+- `&&` and `||` preserve short-circuit behavior.
+- Function arguments emit `param` in source order, followed by `call name, arity`.
+- Function prologues copy `@parameterN` into formal parameter names.
+- Labels are unindented; instructions are indented by four spaces.
+
+## Remaining format decisions
+
+The references define core TAC but not RPython-specific lowering for lists, tuples, ADTs, error propagation, tests, metabuiltins, or classes. Initial bonus may explicitly support the core expression, control-flow, and function subset and reject other constructs. Class lowering must be specified separately before TACL-08 can include classes.
