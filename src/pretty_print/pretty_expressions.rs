@@ -145,6 +145,10 @@ impl Expression {
                     ),
                 )
             }
+            // ponytail: runtime values are not source syntax; C7 will define user-facing formatting.
+            Expression::ClassInstance(instance) => {
+                text(format!("<{} instance>", instance.class_name))
+            }
 
             Expression::ListValue(elements) => {
                 let elem_docs: Vec<Rc<Doc>> =

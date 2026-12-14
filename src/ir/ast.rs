@@ -1,4 +1,7 @@
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt;
+use std::rc::Rc;
 
 // Type alias for variable and function names
 pub type Name = String;
@@ -175,6 +178,44 @@ pub struct Class {
     pub methods: Vec<Function>,
 }
 
+/// Runtime class value. Clones share field storage so aliases observe mutations.
+#[derive(Clone)]
+pub struct ClassInstance {
+    pub class_name: Name,
+    pub fields: Rc<RefCell<HashMap<Name, Expression>>>,
+}
+
+impl ClassInstance {
+    pub fn new(class_name: Name, fields: HashMap<Name, Expression>) -> Self {
+        Self {
+            class_name,
+            fields: Rc::new(RefCell::new(fields)),
+        }
+    }
+
+    pub fn same_instance(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.fields, &other.fields)
+    }
+}
+
+impl fmt::Debug for ClassInstance {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ClassInstance")
+            .field("class_name", &self.class_name)
+            .field(
+                "field_names",
+                &self.fields.borrow().keys().collect::<Vec<_>>(),
+            )
+            .finish_non_exhaustive()
+    }
+}
+
+impl PartialEq for ClassInstance {
+    fn eq(&self, other: &Self) -> bool {
+        self.class_name == other.class_name && self.same_instance(other)
+    }
+}
+
 // Represents expressions in the AST
 #[derive(Debug, PartialEq, Clone)]
 pub enum Expression {
@@ -238,6 +279,9 @@ pub enum Expression {
 
     // Method call: `obj.method(args)` (parsed only; no semantics yet)
     MethodCall(Box<Expression>, Name, Vec<Expression>),
+
+    // Runtime-only class value. The parser never constructs this variant.
+    ClassInstance(ClassInstance),
 }
 
 // Represents statements in the AST

@@ -2,7 +2,7 @@
 
 ## Phase 3A: interpreter foundation
 
-- [ ] P3-01 Add shared runtime class-instance representation, safe debug/equality behavior, and focused identity test.
+- [x] P3-01 Add shared runtime class-instance representation, safe debug/equality behavior, and focused identity test.
 - [ ] P3-02 Execute class declarations and instantiate fresh field defaults, including defaults that instantiate earlier classes.
 - [ ] P3-03 Evaluate field access and field assignment through direct and nested receivers.
 - [ ] P3-04 Evaluate method calls with implicit `self`, arguments, explicit/implicit `Unit` returns, global function visibility, recursive method calls, and class visibility.

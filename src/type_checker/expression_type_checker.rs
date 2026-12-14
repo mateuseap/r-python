@@ -42,6 +42,7 @@ pub fn check_expr(exp: Expression, env: &Environment<Type>) -> Result<Type, Erro
         Expression::Constructor(name, args) => check_adt_constructor(name, args, env),
         Expression::FieldAccess(obj, field) => Ok(lookup_field(&*obj, &field, env)?.1.field_type),
         Expression::MethodCall(obj, method, args) => check_method_call(*obj, method, args, env),
+        Expression::ClassInstance(instance) => Ok(Type::TClass(instance.class_name)),
     }
 }
 

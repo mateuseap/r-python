@@ -1,9 +1,9 @@
 # Progress
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
-CURRENT PHASE: PLAN
-CURRENT TASK: P3-01 pending; B1-03 defining RPython-specific TACL scope.
-CURRENT BRANCH: docs/part-3-pr-stack
+CURRENT PHASE: IMPLEMENT
+CURRENT TASK: P3-02 pending; B1-03 defining RPython-specific TACL scope.
+CURRENT BRANCH: feature/class-runtime-values
 BASE BRANCH: develop
 
 COMPLETED:
@@ -19,12 +19,14 @@ COMPLETED:
 - Gap audit completed against `PROPOSTA_CLASSES.md`, parser/type-checker guides, both presentations, README, examples, CI, and current runtime.
 - Gap audit delivered through PR #12.
 - Small stacked PR chain defined for class runtime, source pretty printer, TAC IR, TAC pretty printer, documentation, presentation, release, and cleanup.
+- PR stack plan delivered through PR #13.
+- P3-01 implemented: shared runtime instance identity, finite debug output, identity equality, and three focused tests.
 
 IN PROGRESS:
-- B1-03: define behavior for RPython-specific constructs and classes.
+- C1 delivery and B1-03 scope definition.
 
 REMAINING:
-- P3-01 through P3-13.
+- P3-02 through P3-13.
 - B1-03 and B2-01 through B2-10.
 - REL-01 through REL-03.
 
@@ -37,7 +39,8 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (694 passed)
+- `cargo test --all-targets --all-features` (697 passed)
+- `cargo test --test class_runtime_values_tests` (3 passed)
 
 TESTS FAILED:
 - None required by repository CI.
@@ -66,12 +69,12 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: not opened for PR stack plan
-DEVELOP MERGE STATUS: PRs #6-#12 merged
+PR TO DEVELOP: C1 pending creation
+DEVELOP MERGE STATUS: PRs #6-#13 merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
 DEPLOYMENT STATE: not applicable, academic compiler repository
 LIVE VERIFICATION STATE: not applicable
 BRANCH CLEANUP STATUS: old merged remote branches still exist
 
-EXACT NEXT ACTION: deliver PR stack plan, then create C1 `feature/class-runtime-values` from `develop`; T1 `feature/tacl-ir` may proceed independently after B1-03 is resolved in that PR.
+EXACT NEXT ACTION: open C1 to `develop`, then branch C2 `feature/class-instantiation` from C1 and implement P3-02.
