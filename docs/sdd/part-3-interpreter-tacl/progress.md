@@ -2,8 +2,8 @@
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: IMPLEMENT
-CURRENT TASK: P3-04 pending; #15 ready to open.
-CURRENT BRANCH: feature/class-instantiation
+CURRENT TASK: P3-06 pending; #16 ready to open.
+CURRENT BRANCH: feature/class-methods
 BASE BRANCH: develop
 
 COMPLETED:
@@ -20,13 +20,14 @@ COMPLETED:
 - Small stacked PR chain defined for class runtime, source pretty printer, TAC IR, TAC pretty printer, documentation, presentation, release, and cleanup.
 - PR stack plan delivered through PR #13.
 - P3-01 implemented in open PR #14: shared runtime instance identity, finite debug output, identity equality, and three focused tests.
-- P3-02 and P3-03 implemented on #15 branch: class registration, fresh defaults, nested field reads/writes, aliases, and runtime errors.
+- P3-02 and P3-03 implemented on #15 branch: class registration, fresh defaults, nested field reads/writes, aliases, and runtime errors (open PR #15).
+- P3-04 and P3-05 implemented on #16 branch: method calls bind `self`, implicit `Unit` return, call environments see global functions and classes, recursion, nested receivers, and `examples/classes/point_full.rpy` type checks and runs.
 
 IN PROGRESS:
-- #15 delivery.
+- #16 delivery.
 
 REMAINING:
-- P3-04 through P3-13.
+- P3-06 through P3-13.
 - B1-03 and B2-01 through B2-10.
 - REL-01 through REL-03.
 
@@ -39,9 +40,11 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (703 passed)
+- `cargo test --all-targets --all-features` (710 passed)
 - `cargo test --test class_runtime_values_tests` (3 passed)
 - `cargo test --test class_interpreter_fields_tests` (6 passed)
+- `cargo test --test class_interpreter_methods_tests` (7 passed)
+- `cargo run -- examples/classes/point_full.rpy` (exit 0)
 
 TESTS FAILED:
 - None required by repository CI.
@@ -73,7 +76,7 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: #14 open; #15 pending creation
+PR TO DEVELOP: #14 and #15 open; #16 pending creation
 DEVELOP MERGE STATUS: PRs #6-#13 merged; #14 open and not merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
@@ -81,4 +84,4 @@ DEPLOYMENT STATE: final homelab showcase pending after release
 LIVE VERIFICATION STATE: `compilers.lab.mateuseap.com` not deployed
 BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
 
-EXACT NEXT ACTION: open #15 stacked on #14, then branch #16 from #15 and implement P3-04/P3-05.
+EXACT NEXT ACTION: open #16 stacked on #15, then branch #17 from #16 and implement P3-06/P3-07.

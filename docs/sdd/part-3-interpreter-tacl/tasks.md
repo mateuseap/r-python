@@ -5,8 +5,8 @@
 - [x] P3-01 Add shared runtime class-instance representation, safe debug/equality behavior, and focused identity test.
 - [x] P3-02 Execute class declarations and instantiate fresh field defaults, including defaults that instantiate earlier classes.
 - [x] P3-03 Evaluate field access and field assignment through direct and nested receivers.
-- [ ] P3-04 Evaluate method calls with implicit `self`, arguments, explicit/implicit `Unit` returns, global function visibility, recursive method calls, and class visibility.
-- [ ] P3-05 Add interpreter integration tests for valid examples, aliasing, nested access, fresh defaults, and runtime errors.
+- [x] P3-04 Evaluate method calls with implicit `self`, arguments, explicit/implicit `Unit` returns, global function visibility, recursive method calls, and class visibility.
+- [x] P3-05 Add interpreter integration tests for valid examples, aliasing, nested access, fresh defaults, and runtime errors.
 - [ ] P3-06 Integrate type checking into normal CLI before execution; add CLI success and rejection tests.
 - [ ] P3-07 Complete class source pretty printing and parse-print-parse tests.
 - [ ] P3-08 Run formatting, check, full tests, and independent review.
