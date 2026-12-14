@@ -76,7 +76,7 @@ impl Expression {
             Expression::CTrue => text("True"),
             Expression::CFalse => text("False"),
             Expression::CInt(i) => text(i.to_string()),
-            Expression::CReal(f) => text(f.to_string()),
+            Expression::CReal(f) => text(format!("{f:?}")),
             Expression::CString(s) => text(format!("\"{}\"", s)),
             Expression::CVoid => text("()"),
             Expression::Var(name) => text(name.clone()),
@@ -116,7 +116,10 @@ impl Expression {
                 let doc = concat(text("not "), expr.to_doc_inner(PREC_UNARY));
                 maybe_paren(PREC_UNARY, doc)
             }
-            Expression::Unwrap(expr) => concat(expr.to_doc_inner(PREC_CALL), text("!")),
+            Expression::Unwrap(expr) => concat(
+                text("unwrap("),
+                concat(expr.to_doc_inner(PREC_NONE), text(")")),
+            ),
 
             // Estruturas complexas que podem ter quebra de linha.
             Expression::FuncCall(name, args) => {
@@ -180,16 +183,19 @@ impl Expression {
 
             // Predicados / inspeções
             Expression::IsError(expr) => concat(
-                text("is_error("),
+                text("isError("),
                 concat(expr.to_doc_inner(PREC_NONE), text(")")),
             ),
             Expression::IsNothing(expr) => concat(
-                text("is_nothing("),
+                text("isNothing("),
                 concat(expr.to_doc_inner(PREC_NONE), text(")")),
             ),
 
-            // Propagação (usamos sintaxe pseudo-operador ?)
-            Expression::Propagate(expr) => concat(expr.to_doc_inner(PREC_CALL), text("?")),
+            // Propagação usa a sintaxe aceita pelo parser.
+            Expression::Propagate(expr) => concat(
+                text("tryUnwrap("),
+                concat(expr.to_doc_inner(PREC_NONE), text(")")),
+            ),
 
             // Lambda expressions
             Expression::Lambda(_func) => text("<lambda>"),
@@ -298,6 +304,9 @@ mod tests {
         let expr = Expression::IsError(Box::new(Expression::Propagate(Box::new(
             Expression::IsNothing(Box::new(Expression::Var("x".into()))),
         ))));
-        assert_eq!(pretty(80, &expr.to_doc()), "is_error(is_nothing(x)?)");
+        assert_eq!(
+            pretty(80, &expr.to_doc()),
+            "isError(tryUnwrap(isNothing(x)))"
+        );
     }
 }

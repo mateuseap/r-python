@@ -393,3 +393,17 @@ fn specialized_asserts_round_trip() {
          assertneq(1, 2, \"different\");",
     );
 }
+
+#[test]
+fn real_and_error_operations_round_trip() {
+    let printed = assert_round_trip(
+        "val x = 11.0; val ok = Ok(x); val value = unwrap(ok); \
+         val propagated = tryUnwrap(ok); \
+         val e = isError(ok); val n = isNothing(Nothing);",
+    );
+    assert!(printed.contains("11.0"), "{printed}");
+    assert!(printed.contains("unwrap(ok)"), "{printed}");
+    assert!(printed.contains("tryUnwrap(ok)"), "{printed}");
+    assert!(printed.contains("isError(ok)"), "{printed}");
+    assert!(printed.contains("isNothing(Nothing)"), "{printed}");
+}
