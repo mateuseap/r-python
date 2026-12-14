@@ -412,12 +412,48 @@ fn check_func_def_stmt(
 
     new_env.map_function(function.clone());
     if let Some(body) = function.body.clone() {
-        check_stmt(*body, &new_env)?; //new_env is only used to check function body
+        check_stmt(*body.clone(), &new_env)?; //new_env is only used to check function body
+        if function.kind != Type::TVoid && !statement_guarantees_return(&body) {
+            return Err(format!(
+                "[Type Error] function '{}' may finish without returning {}.",
+                function.name, function.kind
+            ));
+        }
+    } else if function.kind != Type::TVoid {
+        return Err(format!(
+            "[Type Error] function '{}' may finish without returning {}.",
+            function.name, function.kind
+        ));
     }
 
     let mut final_env = env.clone();
     final_env.map_function(function.clone());
     Ok(final_env) // if function body is ok, return original env with new function
+}
+
+/// True when every control-flow path through `stmt` returns a value.
+/// ponytail: loops are conservative because proving termination needs control-flow analysis.
+fn statement_guarantees_return(stmt: &Statement) -> bool {
+    match stmt {
+        Statement::Return(_) => true,
+        Statement::Block(stmts) => stmts.iter().any(statement_guarantees_return),
+        Statement::Sequence(first, second) => {
+            statement_guarantees_return(first) || statement_guarantees_return(second)
+        }
+        Statement::IfThenElse(_, then_branch, Some(else_branch)) => {
+            statement_guarantees_return(then_branch) && statement_guarantees_return(else_branch)
+        }
+        Statement::IfChain {
+            branches,
+            else_branch: Some(else_branch),
+        } => {
+            branches
+                .iter()
+                .all(|(_, branch)| statement_guarantees_return(branch))
+                && statement_guarantees_return(else_branch)
+        }
+        _ => false,
+    }
 }
 
 fn field_initializer_is_closed(exp: &Expression, env: &Environment<Type>) -> bool {

@@ -27,6 +27,7 @@ struct Lowerer {
     /// (continue target, break target) for each enclosing loop.
     loops: Vec<(String, String)>,
     functions: Vec<FunctionCode>,
+    function_names: std::collections::HashSet<String>,
 }
 
 fn unsupported<T: std::fmt::Debug>(node: &T) -> String {
@@ -239,6 +240,12 @@ impl Lowerer {
     /// `Unit` functions get an explicit trailing `return`.
     fn function(&mut self, func: &Function) -> Result<(), String> {
         user_name(&func.name, true)?;
+        if !self.function_names.insert(func.name.clone()) {
+            return Err(format!(
+                "[TAC Error] overloaded function '{}' is unsupported in TAC",
+                func.name
+            ));
+        }
         let mut body = Code::new();
         for (index, p) in func.params.iter().enumerate() {
             body.push(Instruction::LoadParameter {

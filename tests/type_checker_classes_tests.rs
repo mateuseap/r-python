@@ -470,3 +470,30 @@ fn type_error_examples_fail_with_expected_messages() {
         assert_error_mentions(check(&src), needle);
     }
 }
+
+mod function_returns {
+    use super::*;
+
+    #[test]
+    fn non_unit_function_must_return_on_every_path() {
+        assert_error_mentions(
+            check("def f() -> Int: val x = 1; end;"),
+            "function 'f' may finish without returning Int",
+        );
+        assert_error_mentions(
+            check("def f(x: Int) -> Int: if x > 0: return x; end; end;"),
+            "function 'f' may finish without returning Int",
+        );
+    }
+
+    #[test]
+    fn complete_if_else_and_unit_fallthrough_are_valid() {
+        assert!(check(
+            "def f(x: Int) -> Int: \
+                 if x > 0: return x; else: return 0; end; \
+             end; \
+             def log() -> Unit: val x = 1; end;"
+        )
+        .is_ok());
+    }
+}

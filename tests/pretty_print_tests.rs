@@ -383,3 +383,13 @@ fn compound_statements_inside_methods_and_top_level_defs_round_trip() {
          def f() -> Int: return 1; end; val y = f();",
     );
 }
+
+#[test]
+fn specialized_asserts_round_trip() {
+    assert_round_trip(
+        "asserttrue(True, \"true\"); \
+         assertfalse(False, \"false\"); \
+         asserteq(1, 1, \"equal\"); \
+         assertneq(1, 2, \"different\");",
+    );
+}

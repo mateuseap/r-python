@@ -182,21 +182,21 @@ impl ToDoc for Statement {
             // As variantes de assert esperam que a mensagem seja uma expressão string (ex: CString)
             // Assim imprimimos simplesmente msg.to_doc() mantendo as aspas via Expression::CString.
             Statement::AssertTrue(expr, msg) => concat(
-                text("assert_true("),
+                text("asserttrue("),
                 concat(
                     expr.to_doc(),
                     concat(text(", "), concat(msg.to_doc(), text(");"))),
                 ),
             ),
             Statement::AssertFalse(expr, msg) => concat(
-                text("assert_false("),
+                text("assertfalse("),
                 concat(
                     expr.to_doc(),
                     concat(text(", "), concat(msg.to_doc(), text(");"))),
                 ),
             ),
             Statement::AssertEQ(a, b, msg) => concat(
-                text("assert_eq("),
+                text("asserteq("),
                 concat(
                     a.to_doc(),
                     concat(
@@ -209,7 +209,7 @@ impl ToDoc for Statement {
                 ),
             ),
             Statement::AssertNEQ(a, b, msg) => concat(
-                text("assert_neq("),
+                text("assertneq("),
                 concat(
                     a.to_doc(),
                     concat(
@@ -413,8 +413,8 @@ mod tests {
             )),
         );
         let printed = pretty(120, &stmt.to_doc());
-        assert!(printed.contains("assert_true(flag, \"ok\");"));
-        assert!(printed.contains("assert_false(flag, \"fail\");"));
+        assert!(printed.contains("asserttrue(flag, \"ok\");"));
+        assert!(printed.contains("assertfalse(flag, \"fail\");"));
 
         let td = Statement::TypeDeclaration(
             "Opt".into(),

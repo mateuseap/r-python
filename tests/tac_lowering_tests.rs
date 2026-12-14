@@ -223,3 +223,15 @@ fn names_that_look_like_temps_labels_or_main_are_rejected() {
     // Similar names that cannot collide stay valid.
     tac("val temp = 1; val L = 2; val main = 3; val templ1 = 4;");
 }
+
+#[test]
+fn overloaded_functions_are_rejected() {
+    assert_eq!(
+        lower_err(
+            "def f(x: Int) -> Int: return x; end; \
+             def f(x: Real) -> Real: return x; end; \
+             val a = f(1); val b = f(1.0);",
+        ),
+        "[TAC Error] overloaded function 'f' is unsupported in TAC"
+    );
+}
