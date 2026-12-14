@@ -294,7 +294,7 @@ val px = p.get_x();
 - Field defaults and method bodies can instantiate other classes, call global functions, and recurse through `self`.
 - The type checker rejects unknown fields and methods, wrong argument types, and assignment to `val` fields.
 
-Guides: [`docs/IMPLEMENTATION_GUIDE.md`](docs/IMPLEMENTATION_GUIDE.md) (parser), [`docs/TYPE_CHECKER_GUIDE.md`](docs/TYPE_CHECKER_GUIDE.md) (type checker), [`docs/INTERPRETER_GUIDE.md`](docs/INTERPRETER_GUIDE.md) (interpreter and TAC). Slides live in [`docs/presentation/`](docs/presentation/).
+Guides: [`docs/IMPLEMENTATION_GUIDE.md`](docs/IMPLEMENTATION_GUIDE.md) (parser), [`docs/TYPE_CHECKER_GUIDE.md`](docs/TYPE_CHECKER_GUIDE.md) (type checker), [`docs/INTERPRETER_GUIDE.md`](docs/INTERPRETER_GUIDE.md) (interpreter and TAC), and [`docs/PRESENTATION_STUDY_GUIDE.md`](docs/PRESENTATION_STUDY_GUIDE.md) (study and technical defense). Slides live in [`docs/presentation/`](docs/presentation/).
 
 ---
 
