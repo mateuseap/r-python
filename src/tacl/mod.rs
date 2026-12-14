@@ -3,6 +3,8 @@
 
 pub mod ir;
 pub mod lower;
+pub mod print;
 
 pub use ir::*;
 pub use lower::lower_program;
+pub use print::print_program;

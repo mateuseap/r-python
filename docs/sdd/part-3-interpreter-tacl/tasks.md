@@ -30,12 +30,12 @@
 - [x] B2-01 Define TACL IR and deterministic temp/label allocator.
 - [x] B2-02 Lower literals, variables, declarations, assignment, arithmetic, boolean, and relational expressions.
 - [x] B2-03 Lower `if`, `while`, `break`, and `continue`; `for` is rejected explicitly (see architecture B1-03 decision).
-- [ ] B2-04 Lower functions, calls, returns, and expression statements.
-- [ ] B2-05 Lower remaining agreed constructs, including classes only if contract requires them.
-- [ ] B2-06 Implement stable TACL pretty printer.
-- [ ] B2-07 Add file-writing CLI with input validation and explicit errors.
-- [ ] B2-08 Add unit, golden, CLI, and unsupported-construct tests.
-- [ ] B2-09 Document command, format, supported subset, and examples.
+- [x] B2-04 Lower functions, calls, returns, and expression statements.
+- [x] B2-05 Lower remaining agreed constructs, including classes only if contract requires them.
+- [x] B2-06 Implement stable TACL pretty printer.
+- [x] B2-07 Add file-writing CLI with input validation and explicit errors.
+- [x] B2-08 Add unit, golden, CLI, and unsupported-construct tests.
+- [x] B2-09 Document command, format, supported subset, and examples.
 - [ ] B2-10 Run full verification and independent review.
 
 ## Release and cleanup

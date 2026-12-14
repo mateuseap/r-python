@@ -1,21 +1,22 @@
 use super::ir::{BinaryOp, FunctionCode, Instruction, Operand, Program, UnaryOp};
-use crate::ir::ast::{Expression, Statement};
+use crate::ir::ast::{Expression, Function, Statement, Type};
 
 type Code = Vec<Instruction>;
 
-/// Lowers a parsed, type-checked program. Top-level statements become `main`.
+/// Lowers a parsed, type-checked program. User functions come first, in
+/// definition order; top-level statements become `main`.
 pub fn lower_program(stmts: &[Statement]) -> Result<Program, String> {
     let mut lowerer = Lowerer::default();
     let mut main = Code::new();
     for stmt in stmts {
         main.extend(lowerer.stmt(stmt)?);
     }
-    Ok(Program {
-        functions: vec![FunctionCode {
-            name: "main".to_string(),
-            body: main,
-        }],
-    })
+    let mut functions = lowerer.functions;
+    functions.push(FunctionCode {
+        name: "main".to_string(),
+        body: main,
+    });
+    Ok(Program { functions })
 }
 
 /// Owns the monotonic `tempN` / `LN` counters, so output is deterministic.
@@ -25,6 +26,7 @@ struct Lowerer {
     labels: usize,
     /// (continue target, break target) for each enclosing loop.
     loops: Vec<(String, String)>,
+    functions: Vec<FunctionCode>,
 }
 
 fn unsupported<T: std::fmt::Debug>(node: &T) -> String {
@@ -60,6 +62,10 @@ impl Lowerer {
                 let t = self.temp();
                 code.push(Instruction::Unary(t.clone(), UnaryOp::Not, x));
                 return Ok((t, code));
+            }
+            Expression::FuncCall(name, args) => {
+                let (t, code) = self.call(name, args, true)?;
+                return Ok((t.expect("call with result"), code));
             }
             Expression::And(l, r) => return self.short_circuit(l, r, false),
             Expression::Or(l, r) => return self.short_circuit(l, r, true),
@@ -172,8 +178,76 @@ impl Lowerer {
                 };
                 Ok(vec![Instruction::Goto(target.clone())])
             }
+            Statement::FuncDef(func) => {
+                self.function(func)?;
+                Ok(vec![])
+            }
+            Statement::Return(e) => {
+                let (x, mut code) = self.expr(e)?;
+                code.push(Instruction::Return(Some(x)));
+                Ok(code)
+            }
+            // A call used as a command omits the destination.
+            Statement::ExprStmt(e) => match e.as_ref() {
+                Expression::FuncCall(name, args) => Ok(self.call(name, args, false)?.1),
+                other => Ok(self.expr(other)?.1),
+            },
             other => Err(unsupported(other)),
         }
+    }
+
+    /// Arguments are computed left to right, then passed with one `param` each.
+    /// The result temporary is allocated last so numbering follows reading order.
+    fn call(
+        &mut self,
+        name: &str,
+        args: &[Expression],
+        with_result: bool,
+    ) -> Result<(Option<Operand>, Code), String> {
+        let mut code = Code::new();
+        let mut params = Vec::new();
+        for arg in args {
+            let (x, arg_code) = self.expr(arg)?;
+            code.extend(arg_code);
+            params.push(Instruction::Param(x));
+        }
+        code.extend(params);
+        let destination = with_result.then(|| self.temp());
+        code.push(Instruction::Call {
+            destination: destination.clone(),
+            function: name.to_string(),
+            arity: args.len(),
+        });
+        Ok((destination, code))
+    }
+
+    /// A function is a named block: copy each `@parameterN`, then the body.
+    /// `Unit` functions get an explicit trailing `return`.
+    fn function(&mut self, func: &Function) -> Result<(), String> {
+        let outer_loops = std::mem::take(&mut self.loops);
+        let mut body: Code = func
+            .params
+            .iter()
+            .enumerate()
+            .map(|(index, p)| Instruction::LoadParameter {
+                destination: Operand::Var(p.argument_name.clone()),
+                index,
+            })
+            .collect();
+        let lowered = match &func.body {
+            Some(stmt) => self.stmt(stmt),
+            None => Ok(vec![]),
+        };
+        self.loops = outer_loops;
+        body.extend(lowered?);
+        if func.kind == Type::TVoid && !matches!(body.last(), Some(Instruction::Return(_))) {
+            body.push(Instruction::Return(None));
+        }
+        self.functions.push(FunctionCode {
+            name: func.name.clone(),
+            body,
+        });
+        Ok(())
     }
 
     /// Each branch tests its condition and jumps to the next one when false;
