@@ -1,5 +1,5 @@
 use crate::environment::environment::{Environment, FuncOrVar};
-use crate::ir::ast::{Expression, FuncSignature, Function, Name, Type};
+use crate::ir::ast::{Class, Expression, FieldDeclaration, FuncSignature, Function, Name, Type};
 type ErrorMessage = String;
 
 pub fn check_expr(exp: Expression, env: &Environment<Type>) -> Result<Type, ErrorMessage> {
@@ -17,8 +17,8 @@ pub fn check_expr(exp: Expression, env: &Environment<Type>) -> Result<Type, Erro
         Expression::And(l, r) => check_bin_boolean_expression(*l, *r, env),
         Expression::Or(l, r) => check_bin_boolean_expression(*l, *r, env),
         Expression::Not(e) => check_not_expression(*e, env),
-        Expression::EQ(l, r) => check_bin_relational_expression(*l, *r, env),
-        Expression::NEQ(l, r) => check_bin_relational_expression(*l, *r, env),
+        Expression::EQ(l, r) => check_equality_expression(*l, *r, env),
+        Expression::NEQ(l, r) => check_equality_expression(*l, *r, env),
         Expression::GT(l, r) => check_bin_relational_expression(*l, *r, env),
         Expression::LT(l, r) => check_bin_relational_expression(*l, *r, env),
         Expression::GTE(l, r) => check_bin_relational_expression(*l, *r, env),
@@ -40,11 +40,9 @@ pub fn check_expr(exp: Expression, env: &Environment<Type>) -> Result<Type, Erro
         }
         Expression::Lambda(func) => check_lambda(&func),
         Expression::Constructor(name, args) => check_adt_constructor(name, args, env),
-        // Member access is parsed only; type checking it is future work.
-        Expression::FieldAccess(_, name) | Expression::MethodCall(_, name, _) => Err(format!(
-            "[Type Error] member access is not supported yet ('.{}')",
-            name
-        )),
+        Expression::FieldAccess(obj, field) => Ok(lookup_field(&*obj, &field, env)?.1.field_type),
+        Expression::MethodCall(obj, method, args) => check_method_call(*obj, method, args, env),
+        Expression::ClassInstance(instance) => Ok(Type::TClass(instance.class_name)),
     }
 }
 
@@ -65,6 +63,9 @@ pub fn check_func_call(
     exp_vector: Vec<Expression>,
     env: &Environment<Type>,
 ) -> Result<Type, ErrorMessage> {
+    if env.lookup_class(&func_name).is_some() {
+        return check_instantiation(func_name, &exp_vector);
+    }
     let mut actual_arg_types = Vec::new();
     for arg in exp_vector.iter() {
         match arg {
@@ -122,6 +123,133 @@ pub fn check_func_call(
     return Ok(func.kind.clone());
 }
 
+/// Resolves `obj.field`: `obj` must be an instance and its class must declare `field`.
+pub(crate) fn lookup_field(
+    obj: &Expression,
+    field: &Name,
+    env: &Environment<Type>,
+) -> Result<(Class, FieldDeclaration), ErrorMessage> {
+    let class = class_of(obj, env, "fields")?;
+    match class.fields.iter().find(|f| &f.name == field) {
+        Some(decl) => Ok((class.clone(), decl.clone())),
+        None => Err(format!(
+            "[Type Error] class '{}' has no field '{}'.",
+            class.name, field
+        )),
+    }
+}
+
+/// The class of an expression whose static type is `TClass`.
+fn class_of(
+    obj: &Expression,
+    env: &Environment<Type>,
+    members: &str,
+) -> Result<Class, ErrorMessage> {
+    match check_expr(obj.clone(), env)? {
+        Type::TClass(name) => env
+            .lookup_class(&name)
+            .cloned()
+            .ok_or_else(|| format!("[Type Error] unknown class '{}'.", name)),
+        other => Err(format!(
+            "[Type Error] only class instances have {}, found {}.",
+            members, other
+        )),
+    }
+}
+
+/// `obj.method(args)`: `self` is bound to `obj`, so the arguments are matched
+/// against the method parameters after `self`.
+fn check_method_call(
+    obj: Expression,
+    method: Name,
+    args: Vec<Expression>,
+    env: &Environment<Type>,
+) -> Result<Type, ErrorMessage> {
+    let class = class_of(&obj, env, "methods")?;
+    let decl = class
+        .methods
+        .iter()
+        .find(|m| m.name == method)
+        .ok_or_else(|| {
+            format!(
+                "[Type Error] class '{}' has no method '{}'.",
+                class.name, method
+            )
+        })?;
+    // Every method starts with `self` (checked at declaration), so skip it here.
+    let params = decl.params.get(1..).unwrap_or(&[]);
+    if params.len() != args.len() {
+        return Err(format!(
+            "[Type Error] method '{}' expects {} argument(s), found {}.",
+            method,
+            params.len(),
+            args.len()
+        ));
+    }
+    for (i, (param, arg)) in params.iter().zip(args).enumerate() {
+        let arg_type = check_expr(arg, env)?;
+        if !type_fits(&param.argument_type, &arg_type) {
+            return Err(format!(
+                "[Type Error] argument {} of method '{}' expects {}, found {}.",
+                i + 1,
+                method,
+                param.argument_type,
+                arg_type
+            ));
+        }
+    }
+    Ok(decl.kind.clone())
+}
+
+/// `Point()` creates an instance with the default value of each field.
+/// Constructors with arguments are future work.
+fn check_instantiation(class_name: Name, args: &[Expression]) -> Result<Type, ErrorMessage> {
+    if !args.is_empty() {
+        return Err(format!(
+            "[Type Error] class '{}' has no constructor with arguments.",
+            class_name
+        ));
+    }
+    Ok(Type::TClass(class_name))
+}
+
+/// A value of type `actual` can be stored where `expected` is declared. `Any` inside
+/// `actual` stands for a type not known yet, such as `[]` (List[Any]) or `Nothing`.
+pub(crate) fn type_fits(expected: &Type, actual: &Type) -> bool {
+    match (expected, actual) {
+        (_, Type::TAny) => true,
+        (Type::TList(e), Type::TList(a)) | (Type::TMaybe(e), Type::TMaybe(a)) => type_fits(e, a),
+        (Type::TResult(eo, ee), Type::TResult(ao, ae)) => type_fits(eo, ao) && type_fits(ee, ae),
+        (Type::TTuple(es), Type::TTuple(acts)) => {
+            es.len() == acts.len() && es.iter().zip(acts).all(|(e, a)| type_fits(e, a))
+        }
+        _ => expected == actual,
+    }
+}
+
+/// A class name used as a type must name a declared class. ADT names are also
+/// accepted, since the parser reads any identifier in type position as `TClass`.
+pub(crate) fn check_type_is_known(t: &Type, env: &Environment<Type>) -> Result<(), ErrorMessage> {
+    match t {
+        Type::TClass(name)
+            if env.lookup_class(name).is_none() && env.lookup_adt(name).is_none() =>
+        {
+            Err(format!("[Type Error] unknown class '{}'.", name))
+        }
+        Type::TList(inner) | Type::TMaybe(inner) => check_type_is_known(inner, env),
+        Type::TResult(ok, err) => {
+            check_type_is_known(ok, env)?;
+            check_type_is_known(err, env)
+        }
+        Type::TTuple(types) => types.iter().try_for_each(|t| check_type_is_known(t, env)),
+        Type::TFunction(ret, params) => {
+            check_type_is_known(ret, env)?;
+            params.iter().try_for_each(|t| check_type_is_known(t, env))
+        }
+        _ => Ok(()),
+    }
+}
+
 fn check_builtin_signature(
     func_name: &str,
     actual_arg_types: &[Type],
@@ -137,6 +265,19 @@ fn check_builtin_signature(
             Some(Ok(Type::TVoid))
         }
         "input" => Some(Ok(Type::TString)),
+        "tuple_get" => match actual_arg_types {
+            [Type::TTuple(items), Type::TInteger] if !items.is_empty() => {
+                // ponytail: index is not evaluated statically; mixed tuples yield Any.
+                if items.iter().all(|t| *t == items[0]) {
+                    Some(Ok(items[0].clone()))
+                } else {
+                    Some(Ok(Type::TAny))
+                }
+            }
+            _ => Some(Err(
+                "[Type Error] tuple_get expects a non-empty tuple and an Int index".to_string(),
+            )),
+        },
         "input_int" => Some(Ok(Type::TInteger)),
         "input_real" => Some(Ok(Type::TReal)),
         "to_string" => {
@@ -294,6 +435,32 @@ fn check_bin_relational_expression(
         (Type::TReal, Type::TInteger) => Ok(Type::TBool),
         (Type::TReal, Type::TReal) => Ok(Type::TBool),
         _ => Err(String::from("[Type Error] expecting numeric type values.")),
+    }
+}
+
+/// `==` and `!=` accept mixed numerics, or two values of the same scalar or
+/// class type (instances compare by identity). `Any` comes from `tuple_get`
+/// on mixed tuples and is left to the runtime check.
+fn check_equality_expression(
+    left: Expression,
+    right: Expression,
+    env: &Environment<Type>,
+) -> Result<Type, ErrorMessage> {
+    let left_type = check_expr(left, env)?;
+    let right_type = check_expr(right, env)?;
+    let numeric = |t: &Type| matches!(t, Type::TInteger | Type::TReal);
+    let comparable = |t: &Type| matches!(t, Type::TBool | Type::TString | Type::TClass(_));
+    let any = matches!(left_type, Type::TAny) || matches!(right_type, Type::TAny);
+    if any
+        || (numeric(&left_type) && numeric(&right_type))
+        || (left_type == right_type && comparable(&left_type))
+    {
+        Ok(Type::TBool)
+    } else {
+        Err(format!(
+            "[Type Error] cannot compare {} with {}.",
+            left_type, right_type
+        ))
     }
 }
 

@@ -1,6 +1,6 @@
 // src/pretty_print/pretty_statements.rs
 
-use super::pretty_print::{concat, group, hardline, line, nest, nil, text, Doc, ToDoc};
+use super::pretty_print::{concat, hardline, nest, nil, text, Doc, ToDoc};
 use crate::ir::ast::{Expression, FormalArgument, Function, Statement};
 use std::rc::Rc;
 
@@ -17,7 +17,7 @@ fn join(sep: Rc<Doc>, docs: Vec<Rc<Doc>>) -> Rc<Doc> {
 fn inner_block_to_doc(stmts: &[Statement]) -> Rc<Doc> {
     let stmts_doc: Vec<Rc<Doc>> = stmts.iter().map(|s| s.to_doc()).collect();
     concat(
-        text(" :"),
+        text(":"),
         nest(4, concat(hardline(), join(hardline(), stmts_doc))),
     )
 }
@@ -90,7 +90,7 @@ impl ToDoc for Statement {
                 if let Some(else_b) = else_branch {
                     let else_stmts = match else_b.as_ref() {
                         Statement::Block(stmts) => stmts,
-                        _ => return concat(doc, concat(hardline(), text("end"))),
+                        _ => return concat(doc, concat(hardline(), text("end;"))),
                     };
                     doc = concat(
                         doc,
@@ -101,7 +101,7 @@ impl ToDoc for Statement {
                     );
                 }
                 // Add the final `end`
-                concat(doc, concat(hardline(), text("end")))
+                concat(doc, concat(hardline(), text("end;")))
             }
             // Cadeia de if/elif/else: branches: Vec<(cond, bloco)>, else_branch opcional
             // Uses inner blocks and adds one `end` at the very end.
@@ -146,16 +146,18 @@ impl ToDoc for Statement {
                         );
                     }
                     // Add the final `end`
-                    concat(acc, concat(hardline(), text("end")))
+                    concat(acc, concat(hardline(), text("end;")))
                 } else {
                     // Sem branches: devolve bloco vazio
                     text("")
                 }
             }
             // Formata laços `while`.
+            // Compound statements end with `end;` so they can be followed by
+            // another statement, at top level or inside a block.
             Statement::While(cond, body) => concat(
                 text("while "),
-                concat(cond.to_doc(), concat(text(" "), body.to_doc())),
+                concat(cond.to_doc(), concat(body.to_doc(), text(";"))),
             ),
             // Formata laços `for`.
             Statement::For(var, iterable, body) => concat(
@@ -164,14 +166,14 @@ impl ToDoc for Statement {
                     text(var.clone()),
                     concat(
                         text(" in "),
-                        concat(iterable.to_doc(), concat(text(" "), body.to_doc())),
+                        concat(iterable.to_doc(), concat(body.to_doc(), text(";"))),
                     ),
                 ),
             ),
             Statement::Break => concat(text("break"), text(";")),
             Statement::Continue => concat(text("continue"), text(";")),
             // Delega a formatação da definição de função para a implementação `ToDoc` de `Function`.
-            Statement::FuncDef(func) => func.to_doc(),
+            Statement::FuncDef(func) => concat(func.to_doc(), text(";")),
 
             // Sequência explícita; imprime first\nsecond mantendo layout de bloco/indentação natural.
             Statement::Sequence(s1, s2) => concat(s1.to_doc(), concat(hardline(), s2.to_doc())),
@@ -180,21 +182,21 @@ impl ToDoc for Statement {
             // As variantes de assert esperam que a mensagem seja uma expressão string (ex: CString)
             // Assim imprimimos simplesmente msg.to_doc() mantendo as aspas via Expression::CString.
             Statement::AssertTrue(expr, msg) => concat(
-                text("assert_true("),
+                text("asserttrue("),
                 concat(
                     expr.to_doc(),
                     concat(text(", "), concat(msg.to_doc(), text(");"))),
                 ),
             ),
             Statement::AssertFalse(expr, msg) => concat(
-                text("assert_false("),
+                text("assertfalse("),
                 concat(
                     expr.to_doc(),
                     concat(text(", "), concat(msg.to_doc(), text(");"))),
                 ),
             ),
             Statement::AssertEQ(a, b, msg) => concat(
-                text("assert_eq("),
+                text("asserteq("),
                 concat(
                     a.to_doc(),
                     concat(
@@ -207,7 +209,7 @@ impl ToDoc for Statement {
                 ),
             ),
             Statement::AssertNEQ(a, b, msg) => concat(
-                text("assert_neq("),
+                text("assertneq("),
                 concat(
                     a.to_doc(),
                     concat(
@@ -256,7 +258,28 @@ impl ToDoc for Statement {
             }
 
             // ponytail: placeholder only; full class pretty print is future work (after parser phase).
-            Statement::ClassDef(class) => text(format!("class {}: ... end", class.name)),
+            // Fields first, then methods (the AST does not keep their interleaving).
+            Statement::ClassDef(class) => {
+                let fields = class.fields.iter().map(|f| {
+                    let kw = if f.mutable { "var" } else { "val" };
+                    concat(
+                        text(format!("{} {}: ", kw, f.name)),
+                        concat(
+                            f.field_type.to_doc(),
+                            concat(text(" = "), concat(f.initializer.to_doc(), text(";"))),
+                        ),
+                    )
+                });
+                let methods = class.methods.iter().map(|m| concat(m.to_doc(), text(";")));
+                let members: Vec<Rc<Doc>> = fields.chain(methods).collect();
+                concat(
+                    text(format!("class {}:", class.name)),
+                    concat(
+                        nest(4, concat(hardline(), join(hardline(), members))),
+                        concat(hardline(), text("end;")),
+                    ),
+                )
+            }
 
             Statement::FieldAssignment(obj, field, expr) => concat(
                 Expression::FieldAccess(obj.clone(), field.clone()).to_doc(),
@@ -303,17 +326,8 @@ impl ToDoc for Function {
     fn to_doc(&self) -> Rc<Doc> {
         // Mapeia cada argumento formal para sua representação em `Doc`.
         let params_docs: Vec<Rc<Doc>> = self.params.iter().map(|p| p.to_doc()).collect();
-        // Agrupa a lista de parâmetros. Se não couber em uma linha, quebra e indenta.
-        let params_doc = group(concat(
-            text("("),
-            concat(
-                nest(
-                    4,
-                    concat(line(), join(concat(text(","), line()), params_docs)),
-                ),
-                concat(line(), text(")")),
-            ),
-        ));
+        // ponytail: params stay on one line; add a break-friendly Doc if long signatures appear.
+        let params_doc = concat(text("("), concat(join(text(", "), params_docs), text(")")));
 
         // Formata o corpo da função. Se não houver corpo, imprime um bloco vazio.
         let body_doc = self
@@ -332,7 +346,7 @@ impl ToDoc for Function {
                         text(" -> "),
                         concat(
                             self.kind.to_doc(), // O tipo de retorno.
-                            concat(text(" "), body_doc),
+                            body_doc,
                         ),
                     ),
                 ),
@@ -381,7 +395,7 @@ mod tests {
                 None,
             )])),
         );
-        let expected_while = "while cond :\n    if a :\n        x = 1;\n    end\nend";
+        let expected_while = "while cond:\n    if a:\n        x = 1;\n    end;\nend;";
         assert_eq!(pretty(80, &while_stmt.to_doc()), expected_while);
     }
 
@@ -399,8 +413,8 @@ mod tests {
             )),
         );
         let printed = pretty(120, &stmt.to_doc());
-        assert!(printed.contains("assert_true(flag, \"ok\");"));
-        assert!(printed.contains("assert_false(flag, \"fail\");"));
+        assert!(printed.contains("asserttrue(flag, \"ok\");"));
+        assert!(printed.contains("assertfalse(flag, \"fail\");"));
 
         let td = Statement::TypeDeclaration(
             "Opt".into(),

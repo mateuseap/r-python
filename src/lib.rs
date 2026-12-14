@@ -5,4 +5,5 @@ pub mod parser;
 pub mod prelude;
 pub mod pretty_print;
 pub mod stdlib;
+pub mod tacl;
 pub mod type_checker;

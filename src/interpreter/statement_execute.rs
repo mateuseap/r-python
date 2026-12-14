@@ -1,4 +1,4 @@
-use super::expression_eval::{eval, ExpressionResult};
+use super::expression_eval::{eval, eval_class_receiver, ExpressionResult};
 use crate::environment::environment::Environment;
 use crate::environment::environment::TestResult;
 use crate::ir::ast::{Expression, Statement};
@@ -571,6 +571,34 @@ pub fn execute(stmt: Statement, env: &Environment<Expression>) -> Result<Computa
 
         Statement::TypeDeclaration(name, constructors) => {
             new_env.map_adt(name, constructors);
+            Ok(Computation::Continue(new_env))
+        }
+
+        Statement::ClassDef(class) => {
+            new_env.map_class(class);
+            Ok(Computation::Continue(new_env))
+        }
+
+        Statement::FieldAssignment(obj, field, exp) => {
+            let instance = match eval_class_receiver(*obj, &new_env)? {
+                Ok(instance) => instance,
+                Err(value) => return Ok(Computation::PropagateError(value, new_env)),
+            };
+            let value = match eval(*exp, &new_env)? {
+                ExpressionResult::Value(value) => value,
+                ExpressionResult::Propagate(value) => {
+                    return Ok(Computation::PropagateError(value, new_env))
+                }
+            };
+            let mut fields = instance.fields.borrow_mut();
+            let Some(slot) = fields.get_mut(&field) else {
+                return Err(format!(
+                    "[Runtime Error] class '{}' has no field '{}'.",
+                    instance.class_name, field
+                ));
+            };
+            *slot = value;
+            drop(fields);
             Ok(Computation::Continue(new_env))
         }
 

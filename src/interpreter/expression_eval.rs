@@ -1,6 +1,6 @@
 use super::statement_execute::Computation;
 use crate::environment::environment::{Environment, FuncOrVar};
-use crate::ir::ast::{Expression, FuncSignature, Name, Statement, Type};
+use crate::ir::ast::{ClassInstance, Expression, FuncSignature, Function, Name, Statement, Type};
 use crate::stdlib::standard_library::get_metabuiltins_table;
 use crate::type_checker::check_expr;
 
@@ -34,6 +34,8 @@ pub fn eval(exp: Expression, env: &Environment<Expression>) -> Result<Expression
         Expression::IsError(e) => eval_iserror_expression(*e, env),
         Expression::IsNothing(e) => eval_isnothing_expression(*e, env),
         Expression::FuncCall(name, args) => eval_function_call(name, args, env),
+        Expression::FieldAccess(obj, field) => eval_field_access(*obj, field, env),
+        Expression::MethodCall(obj, method, args) => eval_method_call(*obj, method, args, env),
         Expression::ListValue(values) => eval_list_value(values, env),
         Expression::Tuple(values) => eval_tuple_value(values, env),
         _ if is_constant(exp.clone()) => Ok(ExpressionResult::Value(exp)),
@@ -305,6 +307,14 @@ fn eval_eq(
         (Expression::CFalse, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CTrue)),
         (Expression::CTrue, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CFalse)),
         (Expression::CFalse, Expression::CTrue) => Ok(ExpressionResult::Value(Expression::CFalse)),
+        // Instances compare by identity (see `ClassInstance::eq`).
+        (Expression::ClassInstance(a), Expression::ClassInstance(b)) => {
+            Ok(ExpressionResult::Value(if a == b {
+                Expression::CTrue
+            } else {
+                Expression::CFalse
+            }))
+        }
         _ => Err("equality '(==)' is only defined for numbers, strings and booleans.".to_string()),
     }
 }
@@ -361,6 +371,14 @@ fn eval_neq(
         (Expression::CFalse, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CFalse)),
         (Expression::CTrue, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CTrue)),
         (Expression::CFalse, Expression::CTrue) => Ok(ExpressionResult::Value(Expression::CTrue)),
+        // Instances compare by identity (see `ClassInstance::eq`).
+        (Expression::ClassInstance(a), Expression::ClassInstance(b)) => {
+            Ok(ExpressionResult::Value(if a == b {
+                Expression::CFalse
+            } else {
+                Expression::CTrue
+            }))
+        }
         _ => {
             Err("inequality '(!=)' is only defined for numbers, strings and booleans.".to_string())
         }
@@ -458,20 +476,55 @@ pub fn eval_lookup(
     }
 }
 
-// Function call
-pub fn eval_function_call(
-    func_name: Name,
-    args: Vec<Expression>,
+pub(crate) fn eval_class_receiver(
+    obj: Expression,
+    env: &Environment<Expression>,
+) -> Result<Result<ClassInstance, Expression>, String> {
+    match eval(obj, env)? {
+        ExpressionResult::Value(Expression::ClassInstance(instance)) => Ok(Ok(instance)),
+        ExpressionResult::Value(other) => Err(format!(
+            "[Runtime Error] only class instances have fields, found {:?}.",
+            other
+        )),
+        ExpressionResult::Propagate(value) => Ok(Err(value)),
+    }
+}
+
+fn eval_field_access(
+    obj: Expression,
+    field: Name,
     env: &Environment<Expression>,
 ) -> Result<ExpressionResult, String> {
+    let instance = match eval_class_receiver(obj, env)? {
+        Ok(instance) => instance,
+        Err(value) => return Ok(ExpressionResult::Propagate(value)),
+    };
+    let fields = instance.fields.borrow();
+    fields
+        .get(&field)
+        .cloned()
+        .map(ExpressionResult::Value)
+        .ok_or_else(|| {
+            format!(
+                "[Runtime Error] class '{}' has no field '{}'.",
+                instance.class_name, field
+            )
+        })
+}
+
+// Function call
+/// Evaluates call arguments; function names become lambdas. `Ok(Err(v))` propagates an error value.
+fn eval_call_args(
+    args: &[Expression],
+    env: &Environment<Expression>,
+) -> Result<Result<Vec<Expression>, Expression>, String> {
     let mut actual_arg_values = Vec::new();
-    let mut actual_arg_types = Vec::new();
     for arg in args.iter() {
         match arg {
             Expression::Var(name) => match env.lookup_var_or_func(name) {
                 Some(FuncOrVar::Var((_, _var_exp))) => match eval_lookup(name.to_string(), env)? {
                     ExpressionResult::Propagate(expr) => {
-                        return Ok(ExpressionResult::Propagate(expr));
+                        return Ok(Err(expr));
                     }
                     ExpressionResult::Value(expr) => {
                         actual_arg_values.push(expr);
@@ -490,11 +543,145 @@ pub fn eval_function_call(
                     actual_arg_values.push(expr);
                 }
                 ExpressionResult::Propagate(expr) => {
-                    return Ok(ExpressionResult::Propagate(expr));
+                    return Ok(Err(expr));
                 }
             },
         }
     }
+    Ok(Ok(actual_arg_values))
+}
+
+/// Runs a user function or method body in a fresh environment that sees global functions and classes.
+fn call_user_function(
+    func: Function,
+    func_signature: FuncSignature,
+    actual_arg_values: Vec<Expression>,
+    env: &Environment<Expression>,
+) -> Result<ExpressionResult, String> {
+    let mut new_env = Environment::new();
+
+    new_env.set_current_func(&func_signature);
+    // Functions from the outer environment must be propagated to new_env to ensure access to external functions within the function body.
+    // This also allows the function to reference itself, which enables recursion
+    new_env.set_global_functions(env.get_all_functions());
+    new_env.set_global_classes(env.get_all_classes());
+
+    for (formal_arg, value) in func.params.iter().zip(actual_arg_values.iter()) {
+        match formal_arg.argument_type {
+            Type::TFunction(..) => {
+                match value {
+                    Expression::Lambda(arg_func) => {
+                        let mut inner_func = arg_func.clone();
+                        inner_func.name = formal_arg.argument_name.clone();
+                        new_env.map_function(inner_func);
+                    }
+                    //This will never happen, but I need to cover all cases, otherwise it won't compile
+                    _ => {
+                        return Err(format!(
+                            "[Runtime Error] Function {:?} expected another function as argument, but received a non functional argument",
+                            func_signature
+                        ));
+                    }
+                }
+            }
+            _ => {
+                new_env.map_variable(formal_arg.argument_name.clone(), false, value.clone());
+            }
+        }
+    }
+
+    // Execute the body of the function.
+    match super::statement_execute::execute(*func.body.as_ref().unwrap().clone(), &new_env) {
+        // Methods and functions declared `-> Unit` may finish without `return`.
+        Ok(Computation::Continue(_)) if func.kind == Type::TVoid => {
+            Ok(ExpressionResult::Value(Expression::CVoid))
+        }
+        Ok(Computation::Continue(_)) => Err("Function did not return a value".to_string()),
+        Ok(Computation::Return(value, _final_env)) => Ok(ExpressionResult::Value(value)),
+        Ok(Computation::PropagateError(value, _)) => Ok(ExpressionResult::Propagate(value)),
+        Ok(Computation::BreakLoop(_)) => Err("'break' used outside of a loop".to_string()),
+        Ok(Computation::ContinueLoop(_)) => Err("'continue' used outside of a loop".to_string()),
+        Err(e) => Err(e),
+    }
+}
+
+fn eval_method_call(
+    obj: Expression,
+    method: Name,
+    args: Vec<Expression>,
+    env: &Environment<Expression>,
+) -> Result<ExpressionResult, String> {
+    let instance = match eval_class_receiver(obj, env)? {
+        Ok(instance) => instance,
+        Err(propagated) => return Ok(ExpressionResult::Propagate(propagated)),
+    };
+    let func = env
+        .lookup_class(&instance.class_name)
+        .and_then(|class| class.methods.iter().find(|m| m.name == method))
+        .cloned()
+        .ok_or_else(|| {
+            format!(
+                "[Runtime Error] class '{}' has no method '{}'.",
+                instance.class_name, method
+            )
+        })?;
+    if func.params.len() != args.len() + 1 {
+        return Err(format!(
+            "[Runtime Error] method '{}' expects {} argument(s), found {}.",
+            method,
+            func.params.len().saturating_sub(1),
+            args.len()
+        ));
+    }
+    let mut values = vec![Expression::ClassInstance(instance)];
+    match eval_call_args(&args, env)? {
+        Ok(rest) => values.extend(rest),
+        Err(propagated) => return Ok(ExpressionResult::Propagate(propagated)),
+    }
+    let signature = FuncSignature {
+        name: method,
+        argument_types: func
+            .params
+            .iter()
+            .map(|p| p.argument_type.clone())
+            .collect(),
+    };
+    call_user_function(func, signature, values, env)
+}
+
+pub fn eval_function_call(
+    func_name: Name,
+    args: Vec<Expression>,
+    env: &Environment<Expression>,
+) -> Result<ExpressionResult, String> {
+    if let Some(class) = env.lookup_class(&func_name).cloned() {
+        if !args.is_empty() {
+            return Err(format!(
+                "[Runtime Error] class '{}' has no constructor with arguments.",
+                func_name
+            ));
+        }
+
+        let mut fields = std::collections::HashMap::new();
+        for field in class.fields {
+            let value = match eval(*field.initializer, env)? {
+                ExpressionResult::Value(value) => value,
+                ExpressionResult::Propagate(value) => {
+                    return Ok(ExpressionResult::Propagate(value))
+                }
+            };
+            fields.insert(field.name, value);
+        }
+        return Ok(ExpressionResult::Value(Expression::ClassInstance(
+            ClassInstance::new(func_name, fields),
+        )));
+    }
+
+    let actual_arg_values = match eval_call_args(&args, env)? {
+        Ok(values) => values,
+        Err(propagated) => return Ok(ExpressionResult::Propagate(propagated)),
+    };
+    let mut actual_arg_types = Vec::new();
     for value in &actual_arg_values {
         actual_arg_types.push(check_expr(value.clone(), &Environment::<Type>::new())?);
     }
@@ -504,55 +691,7 @@ pub fn eval_function_call(
         argument_types: actual_arg_types.clone(),
     };
     match env.lookup_function(&func_signature).cloned() {
-        Some(func) => {
-            let mut new_env = Environment::new();
-
-            new_env.set_current_func(&func_signature);
-            // Functions from the outer environment must be propagated to new_env to ensure access to external functions within the function body.
-            // This also allows the function to reference itself, which enables recursion
-            new_env.set_global_functions(env.get_all_functions());
-
-            for (formal_arg, value) in func.params.iter().zip(actual_arg_values.iter()) {
-                match formal_arg.argument_type {
-                    Type::TFunction(..) => {
-                        match value {
-                            Expression::Lambda(arg_func) => {
-                                let mut inner_func = arg_func.clone();
-                                inner_func.name = formal_arg.argument_name.clone();
-                                new_env.map_function(inner_func);
-                            }
-                            //This will never happen, but I need to cover all cases, otherwise it won't compile
-                            _ => {
-                                return Err(format!(
-                                    "[Runtime Error] Function {:?} expected another function as argument, but received a non functional argument",
-                                    func_signature
-                                ));
-                            }
-                        }
-                    }
-                    _ => {
-                        new_env.map_variable(
-                            formal_arg.argument_name.clone(),
-                            false,
-                            value.clone(),
-                        );
-                    }
-                }
-            }
-
-            // Execute the body of the function.
-            match super::statement_execute::execute(*func.body.as_ref().unwrap().clone(), &new_env)
-            {
-                Ok(Computation::Continue(_)) => Err("Function did not return a value".to_string()),
-                Ok(Computation::Return(value, _final_env)) => Ok(ExpressionResult::Value(value)),
-                Ok(Computation::PropagateError(value, _)) => Ok(ExpressionResult::Propagate(value)),
-                Ok(Computation::BreakLoop(_)) => Err("'break' used outside of a loop".to_string()),
-                Ok(Computation::ContinueLoop(_)) => {
-                    Err("'continue' used outside of a loop".to_string())
-                }
-                Err(e) => Err(e),
-            }
-        }
+        Some(func) => call_user_function(func, func_signature, actual_arg_values, env),
         None => {
             // Se não for função definida pelo usuário, tenta despachar para a stdlib
             let table = get_metabuiltins_table();
@@ -1049,6 +1188,7 @@ fn is_constant(exp: Expression) -> bool {
         Expression::CReal(_) => true,
         Expression::CString(_) => true,
         Expression::CNothing => true,
+        Expression::ClassInstance(_) => true,
         _ => false,
     }
 }
