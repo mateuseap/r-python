@@ -373,3 +373,37 @@ fn nested_member_access_and_method_calls_round_trip() {
     assert!(printed.contains("l.a.x = 2;"), "{printed}");
     assert!(printed.contains("val v = l.a.get();"), "{printed}");
 }
+
+#[test]
+fn compound_statements_inside_methods_and_top_level_defs_round_trip() {
+    assert_round_trip(
+        "class P: var x: Int = 0; \
+         def m(self: P) -> Int: if self.x > 0: return 1; else: return 2; end; end; \
+         def loop(self: P) -> Unit: while self.x < 3: self.x = self.x + 1; end; end; end; \
+         def f() -> Int: return 1; end; val y = f();",
+    );
+}
+
+#[test]
+fn specialized_asserts_round_trip() {
+    assert_round_trip(
+        "asserttrue(True, \"true\"); \
+         assertfalse(False, \"false\"); \
+         asserteq(1, 1, \"equal\"); \
+         assertneq(1, 2, \"different\");",
+    );
+}
+
+#[test]
+fn real_and_error_operations_round_trip() {
+    let printed = assert_round_trip(
+        "val x = 11.0; val ok = Ok(x); val value = unwrap(ok); \
+         val propagated = tryUnwrap(ok); \
+         val e = isError(ok); val n = isNothing(Nothing);",
+    );
+    assert!(printed.contains("11.0"), "{printed}");
+    assert!(printed.contains("unwrap(ok)"), "{printed}");
+    assert!(printed.contains("tryUnwrap(ok)"), "{printed}");
+    assert!(printed.contains("isError(ok)"), "{printed}");
+    assert!(printed.contains("isNothing(Nothing)"), "{printed}");
+}

@@ -438,7 +438,9 @@ fn check_bin_relational_expression(
     }
 }
 
-/// `==` and `!=` accept mixed numerics or two values of the same type.
+/// `==` and `!=` accept mixed numerics, or two values of the same scalar or
+/// class type (instances compare by identity). `Any` comes from `tuple_get`
+/// on mixed tuples and is left to the runtime check.
 fn check_equality_expression(
     left: Expression,
     right: Expression,
@@ -447,7 +449,12 @@ fn check_equality_expression(
     let left_type = check_expr(left, env)?;
     let right_type = check_expr(right, env)?;
     let numeric = |t: &Type| matches!(t, Type::TInteger | Type::TReal);
-    if left_type == right_type || (numeric(&left_type) && numeric(&right_type)) {
+    let comparable = |t: &Type| matches!(t, Type::TBool | Type::TString | Type::TClass(_));
+    let any = matches!(left_type, Type::TAny) || matches!(right_type, Type::TAny);
+    if any
+        || (numeric(&left_type) && numeric(&right_type))
+        || (left_type == right_type && comparable(&left_type))
+    {
         Ok(Type::TBool)
     } else {
         Err(format!(

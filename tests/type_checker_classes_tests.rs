@@ -164,6 +164,12 @@ mod methods {
         let src = "class C: def get(self: C) -> Int: return 1; end; end";
         assert!(type_of(src, "get(C())").is_err());
     }
+
+    #[test]
+    fn method_body_cannot_call_itself_without_receiver() {
+        let src = "class C: def get(self: C) -> Int: return get(self); end; end";
+        assert!(check(src).is_err());
+    }
 }
 
 mod class_types_outside_classes {
@@ -468,5 +474,32 @@ fn type_error_examples_fail_with_expected_messages() {
         let src = std::fs::read_to_string(format!("examples/classes/type_errors/{file}"))
             .unwrap_or_else(|e| panic!("{file}: {e}"));
         assert_error_mentions(check(&src), needle);
+    }
+}
+
+mod function_returns {
+    use super::*;
+
+    #[test]
+    fn non_unit_function_must_return_on_every_path() {
+        assert_error_mentions(
+            check("def f() -> Int: val x = 1; end;"),
+            "function 'f' may finish without returning Int",
+        );
+        assert_error_mentions(
+            check("def f(x: Int) -> Int: if x > 0: return x; end; end;"),
+            "function 'f' may finish without returning Int",
+        );
+    }
+
+    #[test]
+    fn complete_if_else_and_unit_fallthrough_are_valid() {
+        assert!(check(
+            "def f(x: Int) -> Int: \
+                 if x > 0: return x; else: return 0; end; \
+             end; \
+             def log() -> Unit: val x = 1; end;"
+        )
+        .is_ok());
     }
 }

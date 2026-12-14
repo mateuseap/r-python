@@ -102,8 +102,8 @@ Implemented in `src/tacl/`:
 - `not` lowers to a single unary instruction (`temp = !x`), without jumps.
 - `and`/`or` short circuit through a shared false/true label before the right operand runs.
 - `if`, `elif`, `else`, `while`, `break`, and `continue`. Labels are allocated in reading order.
-- Functions, calls, parameters, and returns (#19).
+- Non-overloaded functions, calls, parameters, and returns (#19). Non-`Unit` functions must return on every path.
 
-Rejected with `[TAC Error] unsupported construct: <Variant>`: lists, tuples, `for` (it iterates collections, which have no TAC representation), ADTs, `Result`/`Maybe` operations, lambdas, classes and member access, tests, asserts, and meta statements. Classes are explicitly excluded: object layout, field offsets, and method dispatch are beyond the course TAC contract.
+Rejected with `[TAC Error] unsupported construct: <Variant>`: lists, tuples, `for` (it iterates collections, which have no TAC representation), ADTs, `Result`/`Maybe` operations, lambdas, overloaded functions, classes and member access, tests, asserts, and meta statements. Classes are explicitly excluded: object layout, field offsets, and method dispatch are beyond the course TAC contract.
 
 Top-level statements become a `main` block, emitted after user functions.

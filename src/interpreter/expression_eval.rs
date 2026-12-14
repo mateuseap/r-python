@@ -307,6 +307,14 @@ fn eval_eq(
         (Expression::CFalse, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CTrue)),
         (Expression::CTrue, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CFalse)),
         (Expression::CFalse, Expression::CTrue) => Ok(ExpressionResult::Value(Expression::CFalse)),
+        // Instances compare by identity (see `ClassInstance::eq`).
+        (Expression::ClassInstance(a), Expression::ClassInstance(b)) => {
+            Ok(ExpressionResult::Value(if a == b {
+                Expression::CTrue
+            } else {
+                Expression::CFalse
+            }))
+        }
         _ => Err("equality '(==)' is only defined for numbers, strings and booleans.".to_string()),
     }
 }
@@ -363,6 +371,14 @@ fn eval_neq(
         (Expression::CFalse, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CFalse)),
         (Expression::CTrue, Expression::CFalse) => Ok(ExpressionResult::Value(Expression::CTrue)),
         (Expression::CFalse, Expression::CTrue) => Ok(ExpressionResult::Value(Expression::CTrue)),
+        // Instances compare by identity (see `ClassInstance::eq`).
+        (Expression::ClassInstance(a), Expression::ClassInstance(b)) => {
+            Ok(ExpressionResult::Value(if a == b {
+                Expression::CFalse
+            } else {
+                Expression::CTrue
+            }))
+        }
         _ => {
             Err("inequality '(!=)' is only defined for numbers, strings and booleans.".to_string())
         }

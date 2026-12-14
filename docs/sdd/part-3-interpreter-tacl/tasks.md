@@ -9,15 +9,15 @@
 - [x] P3-05 Add interpreter integration tests for valid examples, aliasing, nested access, fresh defaults, and runtime errors.
 - [x] P3-06 Integrate type checking into normal CLI before execution; add CLI success and rejection tests.
 - [x] P3-07 Complete class source pretty printing and parse-print-parse tests.
-- [ ] P3-08 Run formatting, check, full tests, and independent review.
+- [x] P3-08 Run formatting, check, full tests, and independent review.
 
 ## Phase 3B: project delivery
 
-- [ ] P3-09 Update README features, architecture, CLI usage, test counts, and limitations.
-- [ ] P3-10 Add phase 3 implementation guide with requirement, design, code, test, limitation, and PR traceability.
-- [ ] P3-11 Add phase 3 presentation matching existing parser and type-checker decks.
-- [ ] P3-12 Update proposal and earlier guides with links/status notes without rewriting their historical phase context.
-- [ ] P3-13 Run CI for pull requests into `develop` and modernize pinned action versions only where needed.
+- [x] P3-09 Update README features, architecture, CLI usage, test counts, and limitations.
+- [x] P3-10 Add phase 3 implementation guide with requirement, design, code, test, limitation, and PR traceability.
+- [x] P3-11 Add phase 3 presentation matching existing parser and type-checker decks.
+- [x] P3-12 Update proposal and earlier guides with links/status notes without rewriting their historical phase context.
+- [x] P3-13 Run CI for pull requests into `develop` and modernize pinned action versions only where needed.
 
 ## Bonus B1: TACL contract
 
@@ -36,7 +36,7 @@
 - [x] B2-07 Add file-writing CLI with input validation and explicit errors.
 - [x] B2-08 Add unit, golden, CLI, and unsupported-construct tests.
 - [x] B2-09 Document command, format, supported subset, and examples.
-- [ ] B2-10 Run full verification and independent review.
+- [x] B2-10 Run full verification and independent review.
 
 ## Release and cleanup
 

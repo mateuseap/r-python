@@ -494,7 +494,7 @@ a.id = <span class="n">2</span>;            <span class="c">// erro: id é val</
       <div class="pane-title">Verificação</div>
       <div class="callstack">
         <div class="only" data-only="0"><span class="frame top">ambiente vazio</span><div class="note">O type checker começa sem nada declarado.</div></div>
-        <div class="only" data-only="1"><span class="frame top">check_class_def_stmt</span><div class="note">Campos ok. No corpo de <code>init</code>, <code>self.x = x</code>: <code>x</code> é <code>var Int</code> e recebe <code>Int</code>. <code>get_x</code> devolve <code>self.x : Int</code>.</div></div>
+        <div class="only" data-only="1"><span class="frame top">check_class_def_stmt</span><div class="note">Campos ok. No corpo de <code>init</code>, <code>self.x = x</code>: <code>x</code> tem tipo <code>Int</code> (parâmetros são imutáveis) e o campo <code>self.x</code>, que é <code>var Int</code>, recebe esse valor. <code>get_x</code> devolve <code>self.x : Int</code>.</div></div>
         <div class="only" data-only="2"><span class="frame top">check_instantiation</span><div class="note"><code>Point</code> é classe e não há argumentos: o tipo é <code>Point</code>.</div></div>
         <div class="only" data-only="3"><span class="frame top">check_method_call</span><div class="note"><code>init</code> espera <code>(Int, Int)</code> depois de <code>self</code>. Recebe <code>(Int, Int)</code>.</div></div>
         <div class="only" data-only="4"><span class="frame top">check_method_call</span><div class="note"><code>get_x</code> não tem argumentos além de <code>self</code> e devolve <code>Int</code>.</div></div>
@@ -536,8 +536,8 @@ a.id = <span class="n">2</span>;            <span class="c">// erro: id é val</
 <span class="err">[Type Error] class 'Point' has no field 'z'.</span>
 
 <span class="p">$</span> cargo test --test type_checker_classes_tests
-<span class="ok">test result: ok. 57 passed; 0 failed</span></div>
-  <p class="lead" style="margin-top:var(--sp-4)">O <code>cargo run</code> não chama o type checker, e o interpretador ainda não executa classes. Por isso a demonstração usa um runner próprio.</p>
+<span class="ok">test result: ok. 60 passed; 0 failed</span></div>
+  <p class="lead" style="margin-top:var(--sp-4)">O runner isola a fase de análise estática. Desde a fase 3, o <code>cargo run -- arquivo.rpy</code> executa este mesmo type checker antes do interpretador.</p>
 </section>
 
 <!-- 14. Decisões -->
@@ -550,31 +550,33 @@ a.id = <span class="n">2</span>;            <span class="c">// erro: id é val</
       <tr><td>O parser aceita <code>.campo</code> em qualquer expressão</td><td>Restringir no parser quebraria <code>f().y</code>. O type checker rejeita ponto em quem não é classe.</td></tr>
       <tr><td><code>Point()</code> segue como <code>FuncCall</code></td><td>Saber se o nome é classe é informação semântica. O type checker consulta o ambiente, sem nó novo.</td></tr>
       <tr><td>Assinaturas antes dos corpos</td><td>Permite que um método chame outro declarado mais abaixo.</td></tr>
-      <tr><td>Namespace único</td><td>Classe, variável e função não podem ter o mesmo nome: <code>Point()</code> precisa ser inequívoco.</td></tr>
+      <tr><td>Classes não colidem com valores</td><td>Uma classe não pode ter o mesmo nome de variável ou função: <code>Point()</code> precisa ser inequívoco. Variável e função ainda podem compartilhar um nome.</td></tr>
       <tr><td>Defaults fechados</td><td>Campo não captura variável/função externa e não constrói diretamente a própria classe.</td></tr>
-      <tr><td>Type checker fora do <code>cargo run</code></td><td>Os exemplos antigos redeclaram <code>_</code> várias vezes, e o type checker trata isso como erro.</td></tr>
+      <tr><td>Integração posterior</td><td>Na fase 2, o runner era separado. A fase 3 integrou o checker ao <code>cargo run</code> e passou a tratar <code>_</code> como nome de descarte redeclarável.</td></tr>
     </tbody>
   </table>
 </section>
 
 <!-- 15. Testes -->
 <section class="slide" data-title="Testes">
-  <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">tests/type_checker_classes_tests.rs</div><h1>Cada regra tem um caso válido e um inválido</h1></div>
+  <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">tests/type_checker_classes_tests.rs</div><h1>As regras têm cobertura positiva e negativa</h1></div>
   <div class="cols w-40 grow">
     <div class="stack">
-      <div><div class="big-num">57</div><div class="num-label">testes novos, escritos em RPython e passados pelo parser</div></div>
-      <div><div class="big-num" style="color:var(--ink)">0</div><div class="num-label">regressões: a suíte inteira, com 693 testes, continua passando</div></div>
+      <div><div class="big-num">60</div><div class="num-label">testes de classes no type checker, escritos em RPython e passados pelo parser</div></div>
+      <div><div class="big-num" style="color:var(--ink)">0</div><div class="num-label">regressões: o comando completo executa 742 testes, todos passando</div></div>
     </div>
-    <table>
+    <table style="font-size:16px;line-height:1.22">
       <thead><tr><th>Módulo</th><th>O que verifica</th></tr></thead>
       <tbody>
         <tr><td class="mono">class_declaration</td><td>duplicatas, inicializador, tipo desconhecido, <code>Point()</code>, <code>[]</code> e <code>Nothing</code></td></tr>
         <tr><td class="mono">edge_cases</td><td>namespace, defaults fechados, ciclo direto, retornos <code>Nothing</code>/<code>[]</code>, <code>return</code> fora de função</td></tr>
+        <tr><td class="mono">class_types_outside_classes</td><td>tipos de classe em parâmetros, retornos e variáveis</td></tr>
+        <tr><td class="mono">function_returns</td><td>funções não-<code>Unit</code> retornam em todos os caminhos; <code>Unit</code> pode terminar sem <code>return</code></td></tr>
         <tr><td class="mono">methods</td><td><code>self</code> certo e errado, corpo checado, método não vira função global</td></tr>
         <tr><td class="mono">field_access</td><td>tipo do campo, campo inexistente, ponto em não-classe, encadeamento</td></tr>
         <tr><td class="mono">method_call</td><td>retorno, <code>self</code> implícito, quantidade e tipo de argumentos</td></tr>
         <tr><td class="mono">field_assignment</td><td><code>var</code> aceito, <code>val</code> rejeitado, tipo errado, <code>self.campo = v</code></td></tr>
-        <tr><td class="mono">exemplos</td><td>os dois exemplos válidos tipam; os cinco inválidos falham com a mensagem certa</td></tr>
+
       </tbody>
     </table>
   </div>
@@ -608,35 +610,36 @@ a.id = <span class="n">2</span>;            <span class="c">// erro: id é val</
   <p class="small" style="margin-top:var(--sp-6)">Detalhes em docs/TYPE_CHECKER_GUIDE.md.</p>
 </section>
 
-<!-- 17. Fora do escopo -->
-<section class="slide dark" data-title="Fora desta etapa">
-  <div class="head"><div class="kicker" style="color:#FF6B78">Future work</div><h1>O type checker aceita. O interpretador ainda recusa.</h1></div>
+<!-- 17. Estado após a fase 3 -->
+<section class="slide dark" data-title="Estado atual">
+  <div class="head"><div class="kicker" style="color:#FF6B78">Atualização da fase 3</div><h1>O programa agora passa do tipo para a execução</h1></div>
   <div class="cols grow">
     <ul class="clean">
-      <li>Executar classes: instâncias em runtime, campos e métodos</li>
-      <li>Construtor com argumentos e o nó <code>New</code></li>
-      <li>Herança, sobrescrita e visibilidade</li>
-      <li>Ligar o type checker ao <code>cargo run</code></li>
-      <li>Pretty print completo de classes</li>
+      <li><strong>Implementado:</strong> instâncias, campos, métodos e <code>self</code></li>
+      <li><strong>Implementado:</strong> type checker no <code>cargo run</code></li>
+      <li><strong>Implementado:</strong> pretty print completo de classes</li>
+      <li><strong>Pendente:</strong> construtores com argumentos</li>
+      <li><strong>Pendente:</strong> herança, sobrescrita e visibilidade</li>
     </ul>
     <div class="stack">
-      <p class="lead">Rodar um programa com classe ainda termina assim:</p>
+      <p class="lead">O exemplo completo agora checa e executa:</p>
       <div class="term" style="background:#2E2A2B"><span class="p">$</span> cargo run -- examples/classes/point_full.rpy
-Erro em tempo de execução: not implemented yet</div>
+<span class="ok"># exit 0</span></div>
+      <p class="small">A apresentação da fase 3 detalha a representação em runtime e a geração de TAC.</p>
     </div>
   </div>
 </section>
 
 <!-- 18. Próximos passos -->
 <section class="slide inverse" data-title="Próximos passos">
-  <div class="head"><div class="kicker">Depois desta fase</div><h1>Próximos passos</h1></div>
+  <div class="head"><div class="kicker">Depois da fase 3</div><h1>Próximos passos</h1></div>
   <div class="pipeline flow" style="margin-top:var(--sp-4)">
-    <div class="stage" style="color:var(--ink)"><h3>1. Interpretador</h3><p>Representar instâncias e executar campos e métodos</p></div>
-    <div class="stage" style="color:var(--ink)"><h3>2. Construtor</h3><p><code>Point(1, 2)</code> com argumentos</p></div>
-    <div class="stage" style="color:var(--ink)"><h3>3. Herança</h3><p><code>class B : A</code> e sobrescrita</p></div>
-    <div class="stage" style="color:var(--ink)"><h3>4. Integração</h3><p>Type checker no <code>cargo run</code></p></div>
+    <div class="stage" style="color:var(--ink)"><h3>1. Construtores</h3><p><code>Point(1, 2)</code> com argumentos</p></div>
+    <div class="stage" style="color:var(--ink)"><h3>2. Herança</h3><p><code>class B : A</code> e sobrescrita</p></div>
+    <div class="stage" style="color:var(--ink)"><h3>3. TAC de objetos</h3><p>Layout de campos e despacho de métodos</p></div>
+    <div class="stage" style="color:var(--ink)"><h3>4. Ferramentas</h3><p>Formatter, debugger e integração com IDE</p></div>
   </div>
-  <p class="lead" style="margin-top:var(--sp-8)">Com o type checker pronto, o interpretador pode assumir que todo programa que chega até ele é bem tipado.</p>
+  <p class="lead" style="margin-top:var(--sp-8)">Hoje o pipeline normal é: parse, type check e interpretação. O TAC cobre o subconjunto didático sem objetos.</p>
 </section>
 
 <nav class="chrome" aria-label="Navegação">

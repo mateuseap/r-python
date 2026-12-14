@@ -27,6 +27,7 @@ struct Lowerer {
     /// (continue target, break target) for each enclosing loop.
     loops: Vec<(String, String)>,
     functions: Vec<FunctionCode>,
+    function_names: std::collections::HashSet<String>,
 }
 
 fn unsupported<T: std::fmt::Debug>(node: &T) -> String {
@@ -36,6 +37,19 @@ fn unsupported<T: std::fmt::Debug>(node: &T) -> String {
         .next()
         .unwrap_or("");
     format!("[TAC Error] unsupported construct: {name}")
+}
+
+/// Rejects user names that would print like a temporary (`temp3`), a label
+/// (`L2`), or, for functions, the top-level `main` block.
+fn user_name(name: &str, is_function: bool) -> Result<Operand, String> {
+    let numbered = |prefix: &str| {
+        name.strip_prefix(prefix)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    if numbered("temp") || numbered("L") || (is_function && name == "main") {
+        return Err(format!("[TAC Error] name '{name}' is reserved in TAC"));
+    }
+    Ok(Operand::Var(name.to_string()))
 }
 
 impl Lowerer {
@@ -56,7 +70,7 @@ impl Lowerer {
             Expression::CString(s) => return Ok((Operand::Str(s.clone()), vec![])),
             Expression::CTrue => return Ok((Operand::Bool(true), vec![])),
             Expression::CFalse => return Ok((Operand::Bool(false), vec![])),
-            Expression::Var(name) => return Ok((Operand::Var(name.clone()), vec![])),
+            Expression::Var(name) => return Ok((user_name(name, false)?, vec![])),
             Expression::Not(e) => {
                 let (x, mut code) = self.expr(e)?;
                 let t = self.temp();
@@ -127,8 +141,9 @@ impl Lowerer {
             Statement::VarDeclaration(name, e)
             | Statement::ValDeclaration(name, e)
             | Statement::Assignment(name, e) => {
+                let target = user_name(name, false)?;
                 let (x, mut code) = self.expr(e)?;
-                code.push(Instruction::Assign(Operand::Var(name.clone()), x));
+                code.push(Instruction::Assign(target, x));
                 Ok(code)
             }
             Statement::Block(stmts) => {
@@ -224,16 +239,21 @@ impl Lowerer {
     /// A function is a named block: copy each `@parameterN`, then the body.
     /// `Unit` functions get an explicit trailing `return`.
     fn function(&mut self, func: &Function) -> Result<(), String> {
-        let outer_loops = std::mem::take(&mut self.loops);
-        let mut body: Code = func
-            .params
-            .iter()
-            .enumerate()
-            .map(|(index, p)| Instruction::LoadParameter {
-                destination: Operand::Var(p.argument_name.clone()),
+        user_name(&func.name, true)?;
+        if !self.function_names.insert(func.name.clone()) {
+            return Err(format!(
+                "[TAC Error] overloaded function '{}' is unsupported in TAC",
+                func.name
+            ));
+        }
+        let mut body = Code::new();
+        for (index, p) in func.params.iter().enumerate() {
+            body.push(Instruction::LoadParameter {
+                destination: user_name(&p.argument_name, false)?,
                 index,
-            })
-            .collect();
+            });
+        }
+        let outer_loops = std::mem::take(&mut self.loops);
         let lowered = match &func.body {
             Some(stmt) => self.stmt(stmt),
             None => Ok(vec![]),
