@@ -16,8 +16,24 @@ Parser and static type checking for classes are complete on `develop`. Part 3 mu
 - INT-06: instance identity is preserved across variable assignment, argument passing, method calls, and nested field access.
 - INT-07: invalid runtime operations return descriptive errors instead of panicking.
 - INT-08: existing non-class behavior and tests remain valid.
-- INT-09: `examples/classes/point_full.rpy` type checks and executes successfully.
+- INT-09: `examples/classes/point_full.rpy` type checks and executes successfully through the normal CLI.
 - INT-10: class source pretty printing is completed for declarations, fields, methods, member access, method calls, and field assignment.
+- INT-11: the normal `cargo run -- <file.rpy>` pipeline type checks before execution and never executes a rejected program.
+- INT-12: methods returning `Unit` may complete without an explicit `return`, matching existing class examples.
+- INT-13: method execution can call global functions, recursively call methods, and instantiate classes visible at the call site.
+- INT-14: field default evaluation can instantiate previously declared classes while preserving fresh instance state.
+- INT-15: nested receivers such as `p.origin.distance(q)` and `self.child.value` execute correctly.
+- INT-16: runtime class values have defined equality/debug/pretty-print behavior that does not panic or recurse indefinitely.
+
+### Required: final delivery
+
+- DEL-01: update README language features, architecture, usage, test counts, and limitations to reflect classes and TACL tooling.
+- DEL-02: add a phase 3 implementation guide mapping requirements, design, code, tests, limitations, and PRs.
+- DEL-03: add a phase 3 presentation consistent with parser and type-checker decks.
+- DEL-04: keep proposal checklists and earlier guides historically accurate while linking to completed later phases.
+- DEL-05: run CI for pull requests targeting `develop` as well as `main`.
+- DEL-06: release accumulated parser, type-checker, interpreter, pretty-printer, documentation, and TACL work from `develop` to `main` through the documented release flow.
+- DEL-07: remove merged topic branches only after release verification.
 
 ### Bonus: TACL generation and pretty printing
 
@@ -33,10 +49,13 @@ Parser and static type checking for classes are complete on `develop`. Part 3 mu
 ## Acceptance criteria
 
 1. Full existing test suite passes.
-2. Interpreter tests cover construction, independent defaults, reads, writes, method calls, `self`, return values, nested access, aliasing, and runtime errors.
+2. Interpreter tests cover construction, independent defaults, reads, writes, method calls, `self`, explicit and implicit `Unit` returns, nested access, aliasing, global visibility, and runtime errors.
 3. Source pretty printer round-trips representative class programs through parse, print, and parse.
-4. TACL CLI creates exactly the expected file for representative arithmetic and control-flow programs.
-5. TACL output is stable across repeated runs.
+4. Normal CLI rejects an ill-typed class program before execution and executes `point_full.rpy` successfully.
+5. TACL CLI creates exactly the expected file for representative arithmetic and control-flow programs.
+6. TACL output is stable across repeated runs.
+7. README, phase 3 guide, phase 3 presentation, and CI configuration reflect delivered behavior.
+8. Release PR reaches `main`; academic repository requires no production deployment.
 
 ## Non-goals
 
