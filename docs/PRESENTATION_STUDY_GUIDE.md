@@ -677,7 +677,7 @@ Estado revisado: 741 execuções, 0 falhas.
 
 ## 8. Como navegar pelo código ao vivo
 
-Não tente abrir arquivos enormes do início. Procure pelos símbolos nesta ordem.
+Não tente abrir arquivos enormes do início. Procure pelos símbolos nesta ordem. Os números de linha citados neste guia correspondem ao topo atual da pilha; depois de merge ou rebase, prefira buscar pelo nome do símbolo.
 
 ### Fase 2
 
