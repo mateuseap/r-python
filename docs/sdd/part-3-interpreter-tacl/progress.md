@@ -3,7 +3,7 @@
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: PLAN
 CURRENT TASK: P3-01 pending; B1-03 defining RPython-specific TACL scope.
-CURRENT BRANCH: docs/part-3-gap-audit
+CURRENT BRANCH: docs/part-3-pr-stack
 BASE BRANCH: develop
 
 COMPLETED:
@@ -17,6 +17,8 @@ COMPLETED:
 - Roadmap documentation delivered through PR #10.
 - TAC contract delivered through PR #11.
 - Gap audit completed against `PROPOSTA_CLASSES.md`, parser/type-checker guides, both presentations, README, examples, CI, and current runtime.
+- Gap audit delivered through PR #12.
+- Small stacked PR chain defined for class runtime, source pretty printer, TAC IR, TAC pretty printer, documentation, presentation, release, and cleanup.
 
 IN PROGRESS:
 - B1-03: define behavior for RPython-specific constructs and classes.
@@ -64,12 +66,12 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: not opened for gap audit
-DEVELOP MERGE STATUS: PRs #6-#11 merged
+PR TO DEVELOP: not opened for PR stack plan
+DEVELOP MERGE STATUS: PRs #6-#12 merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
 DEPLOYMENT STATE: not applicable, academic compiler repository
 LIVE VERIFICATION STATE: not applicable
 BRANCH CLEANUP STATUS: old merged remote branches still exist
 
-EXACT NEXT ACTION: deliver gap audit, then implement P3-01 and B2-01 on separate feature branches; preserve explicit lowering errors pending B1-03 and do not mark part 3 complete before P3-13 and REL-03.
+EXACT NEXT ACTION: deliver PR stack plan, then create C1 `feature/class-runtime-values` from `develop`; T1 `feature/tacl-ir` may proceed independently after B1-03 is resolved in that PR.
