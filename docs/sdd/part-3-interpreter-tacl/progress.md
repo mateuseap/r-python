@@ -2,7 +2,7 @@
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: IMPLEMENT
-CURRENT TASK: REL-01 pending; #20 ready to open.
+CURRENT TASK: waiting for the user to merge #14 to #20, release #21, and homelab #345.
 CURRENT BRANCH: docs/part-3-delivery
 BASE BRANCH: develop
 
@@ -83,7 +83,7 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: #14 to #19 open; #20 pending creation
+PR TO DEVELOP: #14 to #20 open, stacked (#14 targets `develop`; each later PR targets the previous branch)
 DEVELOP MERGE STATUS: PRs #6-#13 merged; #14 open and not merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
@@ -91,4 +91,6 @@ DEPLOYMENT STATE: final homelab showcase pending after release
 LIVE VERIFICATION STATE: `compilers.lab.mateuseap.com` not deployed
 BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
 
-EXACT NEXT ACTION: open #20 stacked on #19; prepare homelab showcase PRs (add `compilers`, then remove `fj`); open release PR #21 only after the user merges #14 to #20 into `develop`. Never merge without explicit user command.
+RELEASE PR: #21 (`develop` to `main`) open, not merged
+HOMELAB PR: mateuseap/homelab#345 open: `compilers.lab.mateuseap.com` replaces `fj.lab.mateuseap.com`; pin `RP_SHA` to the r-python `main` revision after #21 lands, then delete the empty `fj-presentation` namespace after sync
+EXACT NEXT ACTION: on explicit user command only, merge #14 to #20 in order, then #21, bump `RP_SHA` in homelab#345, merge it through homelab develop and main, verify `https://compilers.lab.mateuseap.com` and its four decks, confirm `fj.lab.mateuseap.com` is gone. Never merge without explicit user command.
