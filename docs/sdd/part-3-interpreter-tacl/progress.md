@@ -2,8 +2,8 @@
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: IMPLEMENT
-CURRENT TASK: B1-03/B2 TAC pending; #17 ready to open.
-CURRENT BRANCH: feature/typechecked-cli-pretty-printer
+CURRENT TASK: B2-04 pending; #18 ready to open.
+CURRENT BRANCH: feature/tac-core
 BASE BRANCH: develop
 
 COMPLETED:
@@ -22,13 +22,14 @@ COMPLETED:
 - P3-01 implemented in open PR #14: shared runtime instance identity, finite debug output, identity equality, and three focused tests.
 - P3-02 and P3-03 implemented on #15 branch: class registration, fresh defaults, nested field reads/writes, aliases, and runtime errors (open PR #15).
 - P3-04 and P3-05 implemented on #16 branch: method calls bind `self`, implicit `Unit` return, call environments see global functions and classes, recursion, nested receivers, and `examples/classes/point_full.rpy` type checks and runs (open PR #16).
-- P3-06 and P3-07 implemented on #17 branch: CLI rejects unparsed input and type errors before execution; type checker accepts `_` redeclaration, same-type `==`/`!=`, and `tuple_get` so existing beecrowd programs still run; classes and `def` signatures pretty print as parseable source; `pp-flatten-cache` no longer reuses stale entries.
+- P3-06 and P3-07 implemented on #17 branch: CLI rejects unparsed input and type errors before execution; type checker accepts `_` redeclaration, same-type `==`/`!=`, and `tuple_get` so existing beecrowd programs still run; classes and `def` signatures pretty print as parseable source; `pp-flatten-cache` no longer reuses stale entries (open PR #17).
+- B1-03 and B2-01 to B2-03 implemented on #18 branch: `src/tacl/` IR, deterministic temps/labels, expressions, short circuit, `if`/`elif`/`else`, `while`, `break`/`continue`, explicit unsupported-construct errors.
 
 IN PROGRESS:
-- #17 delivery.
+- #18 delivery.
 
 REMAINING:
-- P3-08 through P3-13 and B1-03/B2 TAC tasks.
+- B2-04 to B2-10 (#19), P3-08 to P3-13 (#20), release (#21), homelab showcase.
 - B1-03 and B2-01 through B2-10.
 - REL-01 through REL-03.
 
@@ -41,13 +42,14 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (718 passed with all features)
+- `cargo test --all-targets --all-features` (727 passed with all features)
 - `cargo test --test class_runtime_values_tests` (3 passed)
 - `cargo test --test class_interpreter_fields_tests` (6 passed)
 - `cargo test --test class_interpreter_methods_tests` (7 passed)
 - `cargo run -- examples/classes/point_full.rpy` (exit 0)
 - `cargo test --test cli_tests` (5 passed)
 - `cargo test --test pretty_print_tests` (20 passed, class round trips included)
+- `cargo test --test tac_lowering_tests` (9 passed)
 
 TESTS FAILED:
 - None required by repository CI.
@@ -63,7 +65,7 @@ DECISIONS MADE:
 - Integrate static type checking into normal execution CLI before interpreting classes.
 - Accept implicit completion for `Unit` methods because existing proposal example `init` has no explicit return.
 - Treat phase 3 guide, presentation, README corrections, `develop` CI, release, and branch cleanup as completion work, not optional polish.
-- Use 8 grouped PRs, from #14 through release #21.
+- Use 8 grouped PRs, from #14 through release #21, stacked in order so shared files (`main.rs`, SDD) never conflict.
 - Never merge PRs or add AI attribution without explicit user command.
 - Final showcase deploys to `compilers.lab.mateuseap.com`, replacing `fj.lab.mateuseap.com` only after replacement is verified.
 
@@ -79,7 +81,7 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: #14, #15, #16 open; #17 pending creation
+PR TO DEVELOP: #14 to #17 open; #18 pending creation
 DEVELOP MERGE STATUS: PRs #6-#13 merged; #14 open and not merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
@@ -87,4 +89,4 @@ DEPLOYMENT STATE: final homelab showcase pending after release
 LIVE VERIFICATION STATE: `compilers.lab.mateuseap.com` not deployed
 BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
 
-EXACT NEXT ACTION: open #17 stacked on #16, then branch #18 `feature/tac-core` from `develop` and implement TAC IR, expressions, and control flow.
+EXACT NEXT ACTION: open #18 stacked on #17, then branch #19 `feature/tac-output` and implement TAC functions, printer, file CLI, golden tests, and docs.

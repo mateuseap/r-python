@@ -92,3 +92,18 @@ enum Instruction {
 - Function definition: named label, formal loads from `@parameterN`, lowered body, explicit return.
 
 Direct conditional lowering may later avoid materializing booleans, but first implementation favors the reference recipes and correctness.
+
+### Supported subset (B1-03 decision)
+
+Implemented in `src/tacl/`:
+
+- Literals (`Int`, `Real`, `Bool`, `String`), variables, `val`/`var` declarations, and assignment.
+- Arithmetic (`+ - * /`) and relational (`== != < > <= >=`) operators, one operator per instruction.
+- `not` lowers to a single unary instruction (`temp = !x`), without jumps.
+- `and`/`or` short circuit through a shared false/true label before the right operand runs.
+- `if`, `elif`, `else`, `while`, `break`, and `continue`. Labels are allocated in reading order.
+- Functions, calls, parameters, and returns (#19).
+
+Rejected with `[TAC Error] unsupported construct: <Variant>`: lists, tuples, `for` (it iterates collections, which have no TAC representation), ADTs, `Result`/`Maybe` operations, lambdas, classes and member access, tests, asserts, and meta statements. Classes are explicitly excluded: object layout, field offsets, and method dispatch are beyond the course TAC contract.
+
+Top-level statements become a `main` block, emitted after user functions.
