@@ -243,7 +243,7 @@ passados pelo parser, então cada teste se lê como a linguagem.
 
 ```bash
 cargo test --test type_checker_classes_tests   # 60 testes
-cargo test --all-targets --all-features       # 742 execuções, todas passando
+cargo test --all-targets --all-features       # 743 execuções, todas passando
 ```
 
 ---

@@ -707,13 +707,13 @@ pub fn eval_function_call(
                             );
                         }
 
-                        let value = match eval(args[0].clone(), env)? {
+                        let value = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
                             }
                         };
-                        let index = match eval(args[1].clone(), env)? {
+                        let index = match ExpressionResult::Value(actual_arg_values[1].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -733,8 +733,8 @@ pub fn eval_function_call(
 
                     // input([prompt]) -> String
                     "input" => {
-                        if let Some(prompt_expr) = args.get(0) {
-                            let prompt_val = match eval(prompt_expr.clone(), env)? {
+                        if let Some(prompt) = actual_arg_values.first() {
+                            let prompt_val = match ExpressionResult::Value(prompt.clone()) {
                                 ExpressionResult::Value(Expression::CString(s)) => {
                                     Expression::CString(s)
                                 }
@@ -762,7 +762,7 @@ pub fn eval_function_call(
                         if args.len() != 1 {
                             return Err("[Runtime Error] print expects exactly 1 argument".into());
                         }
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -775,8 +775,8 @@ pub fn eval_function_call(
 
                     // input_int([prompt]) -> Integer or error string
                     "input_int" => {
-                        if let Some(prompt_expr) = args.get(0) {
-                            let prompt_val = match eval(prompt_expr.clone(), env)? {
+                        if let Some(prompt) = actual_arg_values.first() {
+                            let prompt_val = match ExpressionResult::Value(prompt.clone()) {
                                 ExpressionResult::Value(Expression::CString(s)) => {
                                     Expression::CString(s)
                                 }
@@ -800,8 +800,8 @@ pub fn eval_function_call(
 
                     // input_real([prompt]) -> Real or error string
                     "input_real" => {
-                        if let Some(prompt_expr) = args.get(0) {
-                            let prompt_val = match eval(prompt_expr.clone(), env)? {
+                        if let Some(prompt) = actual_arg_values.first() {
+                            let prompt_val = match ExpressionResult::Value(prompt.clone()) {
                                 ExpressionResult::Value(Expression::CString(s)) => {
                                     Expression::CString(s)
                                 }
@@ -831,7 +831,7 @@ pub fn eval_function_call(
                             );
                         }
 
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -852,7 +852,7 @@ pub fn eval_function_call(
                             return Err("[Runtime Error] len expects exactly 1 argument".into());
                         }
 
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -875,7 +875,7 @@ pub fn eval_function_call(
                                 "[Runtime Error] print_line expects exactly 1 argument".into()
                             );
                         }
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -892,13 +892,14 @@ pub fn eval_function_call(
                             return Err("[Runtime Error] join expects exactly 2 arguments".into());
                         }
 
-                        let values_val = match eval(args[0].clone(), env)? {
+                        let values_val = match ExpressionResult::Value(actual_arg_values[0].clone())
+                        {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
                             }
                         };
-                        let sep_val = match eval(args[1].clone(), env)? {
+                        let sep_val = match ExpressionResult::Value(actual_arg_values[1].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -921,7 +922,7 @@ pub fn eval_function_call(
                             return Err("[Runtime Error] to_int expects exactly 1 argument".into());
                         }
 
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -942,7 +943,7 @@ pub fn eval_function_call(
                             return Err("[Runtime Error] to_real expects exactly 1 argument".into());
                         }
 
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -966,13 +967,13 @@ pub fn eval_function_call(
                             );
                         }
 
-                        let val = match eval(args[0].clone(), env)? {
+                        let val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
                             }
                         };
-                        let places = match eval(args[1].clone(), env)? {
+                        let places = match ExpressionResult::Value(actual_arg_values[1].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -1000,13 +1001,14 @@ pub fn eval_function_call(
                             );
                         }
 
-                        let left_val = match eval(args[0].clone(), env)? {
+                        let left_val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
                             }
                         };
-                        let right_val = match eval(args[1].clone(), env)? {
+                        let right_val = match ExpressionResult::Value(actual_arg_values[1].clone())
+                        {
                             ExpressionResult::Value(v) => v,
                             ExpressionResult::Propagate(e) => {
                                 return Ok(ExpressionResult::Propagate(e))
@@ -1032,7 +1034,7 @@ pub fn eval_function_call(
                         }
 
                         // path
-                        let path_val = match eval(args[0].clone(), env)? {
+                        let path_val = match ExpressionResult::Value(actual_arg_values[0].clone()) {
                             ExpressionResult::Value(Expression::CString(s)) => {
                                 Expression::CString(s)
                             }
@@ -1047,35 +1049,39 @@ pub fn eval_function_call(
 
                         // mode (opcional)
                         if args.len() >= 2 {
-                            let mode_val = match eval(args[1].clone(), env)? {
-                                ExpressionResult::Value(Expression::CString(s)) => {
-                                    Expression::CString(s)
-                                }
-                                ExpressionResult::Value(_) => {
-                                    return Err("[Runtime Error] open mode must be a string".into());
-                                }
-                                ExpressionResult::Propagate(e) => {
-                                    return Ok(ExpressionResult::Propagate(e))
-                                }
-                            };
+                            let mode_val =
+                                match ExpressionResult::Value(actual_arg_values[1].clone()) {
+                                    ExpressionResult::Value(Expression::CString(s)) => {
+                                        Expression::CString(s)
+                                    }
+                                    ExpressionResult::Value(_) => {
+                                        return Err(
+                                            "[Runtime Error] open mode must be a string".into()
+                                        );
+                                    }
+                                    ExpressionResult::Propagate(e) => {
+                                        return Ok(ExpressionResult::Propagate(e))
+                                    }
+                                };
                             meta_env.map_variable("mode".to_string(), false, mode_val);
                         }
 
                         // content (opcional, para 'w' / 'a')
                         if args.len() >= 3 {
-                            let content_val = match eval(args[2].clone(), env)? {
-                                ExpressionResult::Value(Expression::CString(s)) => {
-                                    Expression::CString(s)
-                                }
-                                ExpressionResult::Value(_) => {
-                                    return Err(
-                                        "[Runtime Error] open content must be a string".into()
-                                    );
-                                }
-                                ExpressionResult::Propagate(e) => {
-                                    return Ok(ExpressionResult::Propagate(e))
-                                }
-                            };
+                            let content_val =
+                                match ExpressionResult::Value(actual_arg_values[2].clone()) {
+                                    ExpressionResult::Value(Expression::CString(s)) => {
+                                        Expression::CString(s)
+                                    }
+                                    ExpressionResult::Value(_) => {
+                                        return Err(
+                                            "[Runtime Error] open content must be a string".into(),
+                                        );
+                                    }
+                                    ExpressionResult::Propagate(e) => {
+                                        return Ok(ExpressionResult::Propagate(e))
+                                    }
+                                };
                             meta_env.map_variable("content".to_string(), false, content_val);
                         }
 

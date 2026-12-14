@@ -135,3 +135,19 @@ fn instances_compare_by_identity() {
     assert_eq!(value(&env, "same"), Expression::CTrue);
     assert_eq!(value(&env, "diff"), Expression::CTrue);
 }
+
+#[test]
+fn builtin_arguments_are_evaluated_once() {
+    let env = run("class C:
+    var n: Int = 0;
+    def bump(self: C) -> Int:
+        self.n = self.n + 1;
+        return self.n;
+    end;
+end;
+val c = C();
+val s = to_string(c.bump());
+val n = c.n")
+    .unwrap();
+    assert_eq!(value(&env, "n"), Expression::CInt(1));
+}
