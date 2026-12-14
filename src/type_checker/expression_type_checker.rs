@@ -17,8 +17,8 @@ pub fn check_expr(exp: Expression, env: &Environment<Type>) -> Result<Type, Erro
         Expression::And(l, r) => check_bin_boolean_expression(*l, *r, env),
         Expression::Or(l, r) => check_bin_boolean_expression(*l, *r, env),
         Expression::Not(e) => check_not_expression(*e, env),
-        Expression::EQ(l, r) => check_bin_relational_expression(*l, *r, env),
-        Expression::NEQ(l, r) => check_bin_relational_expression(*l, *r, env),
+        Expression::EQ(l, r) => check_equality_expression(*l, *r, env),
+        Expression::NEQ(l, r) => check_equality_expression(*l, *r, env),
         Expression::GT(l, r) => check_bin_relational_expression(*l, *r, env),
         Expression::LT(l, r) => check_bin_relational_expression(*l, *r, env),
         Expression::GTE(l, r) => check_bin_relational_expression(*l, *r, env),
@@ -265,6 +265,19 @@ fn check_builtin_signature(
             Some(Ok(Type::TVoid))
         }
         "input" => Some(Ok(Type::TString)),
+        "tuple_get" => match actual_arg_types {
+            [Type::TTuple(items), Type::TInteger] if !items.is_empty() => {
+                // ponytail: index is not evaluated statically; mixed tuples yield Any.
+                if items.iter().all(|t| *t == items[0]) {
+                    Some(Ok(items[0].clone()))
+                } else {
+                    Some(Ok(Type::TAny))
+                }
+            }
+            _ => Some(Err(
+                "[Type Error] tuple_get expects a non-empty tuple and an Int index".to_string(),
+            )),
+        },
         "input_int" => Some(Ok(Type::TInteger)),
         "input_real" => Some(Ok(Type::TReal)),
         "to_string" => {
@@ -422,6 +435,25 @@ fn check_bin_relational_expression(
         (Type::TReal, Type::TInteger) => Ok(Type::TBool),
         (Type::TReal, Type::TReal) => Ok(Type::TBool),
         _ => Err(String::from("[Type Error] expecting numeric type values.")),
+    }
+}
+
+/// `==` and `!=` accept mixed numerics or two values of the same type.
+fn check_equality_expression(
+    left: Expression,
+    right: Expression,
+    env: &Environment<Type>,
+) -> Result<Type, ErrorMessage> {
+    let left_type = check_expr(left, env)?;
+    let right_type = check_expr(right, env)?;
+    let numeric = |t: &Type| matches!(t, Type::TInteger | Type::TReal);
+    if left_type == right_type || (numeric(&left_type) && numeric(&right_type)) {
+        Ok(Type::TBool)
+    } else {
+        Err(format!(
+            "[Type Error] cannot compare {} with {}.",
+            left_type, right_type
+        ))
     }
 }
 
