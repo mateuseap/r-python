@@ -312,3 +312,64 @@ fn test_fill_breaks_progressively() {
     let wide = pretty(80, &f);
     assert_eq!(wide, "alpha beta gamma delta");
 }
+
+// ============================================================
+// Classes: formatação completa e round-trip parse -> print -> parse
+// ============================================================
+
+fn print_program(stmts: &[Statement]) -> String {
+    stmts
+        .iter()
+        .map(|s| pretty(80, &s.to_doc()))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn assert_round_trip(src: &str) -> String {
+    let (rest, ast) = parse(src).expect("source should parse");
+    assert_eq!(rest.trim(), "", "source not fully parsed");
+    let printed = print_program(&ast);
+    let (rest, reparsed) = parse(&printed).expect("printed source should parse");
+    assert_eq!(
+        rest.trim(),
+        "",
+        "printed source not fully parsed:\n{printed}"
+    );
+    assert_eq!(ast, reparsed, "round trip changed the AST:\n{printed}");
+    printed
+}
+
+#[test]
+fn class_declaration_is_fully_formatted() {
+    let printed = assert_round_trip(
+        "class Point: var x: Int = 0; val tag: String = \"p\"; \
+         def move(self: Point, dx: Int) -> Unit: self.x = self.x + dx; end; end;",
+    );
+    assert_eq!(
+        printed,
+        "class Point:\n    var x: Int = 0;\n    val tag: String = \"p\";\n    \
+         def move(self: Point, dx: Int) -> Unit:\n        self.x = self.x + dx;\n    end;\nend;"
+    );
+}
+
+#[test]
+fn class_examples_round_trip() {
+    for path in [
+        "examples/classes/point_full.rpy",
+        "examples/classes/point_declaration.rpy",
+        "examples/classes/member_access.rpy",
+    ] {
+        assert_round_trip(&std::fs::read_to_string(path).unwrap());
+    }
+}
+
+#[test]
+fn nested_member_access_and_method_calls_round_trip() {
+    let printed = assert_round_trip(
+        "class P: var x: Int = 1; def get(self: P) -> Int: return self.x; end; end; \
+         class L: var a: P = P(); end; \
+         val l = L(); l.a.x = 2; val v = l.a.get();",
+    );
+    assert!(printed.contains("l.a.x = 2;"), "{printed}");
+    assert!(printed.contains("val v = l.a.get();"), "{printed}");
+}
