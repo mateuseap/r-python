@@ -53,3 +53,49 @@
 `B1-01 -> B1-02 -> B1-03 -> B2-01 -> (B2-02, B2-03, B2-04) -> B2-05 -> B2-06 -> B2-07 -> B2-08 -> B2-09 -> B2-10`
 
 Core TACL implementation is unblocked. Interpreter and B1-03 can proceed independently. B2-02 through B2-04 may implement the confirmed core subset while class and other RPython-specific constructs remain explicit lowering errors until B1-03 resolves them.
+
+## Planned pull request stack
+
+Each PR targets the branch immediately above it while stacked. After its parent merges, retarget the next PR to `develop`, preserving the workflow used for phases 1 and 2.
+
+### Class interpreter and source pretty printer
+
+| PR | Branch | Parent | Tasks | Acceptance evidence |
+|---|---|---|---|---|
+| C1 | `feature/class-runtime-values` | `develop` | P3-01 | Shared instance identity, safe debug/equality, focused tests |
+| C2 | `feature/class-instantiation` | C1 | P3-02 | `ClassDef`, fresh defaults, earlier-class defaults |
+| C3 | `feature/class-field-runtime` | C2 | P3-03 | Direct/nested reads and writes, runtime errors |
+| C4 | `feature/class-method-runtime` | C3 | P3-04 | `self`, args, calls, recursion, visibility, implicit `Unit` |
+| C5 | `test/class-interpreter-integration` | C4 | P3-05 | Examples, aliases, nested access, fresh instances, failures |
+| C6 | `feature/typechecked-execution-cli` | C5 | P3-06 | Normal CLI executes valid and rejects invalid programs |
+| C7 | `feature/class-source-pretty-printer` | C6 | P3-07 | Full class formatting and parse-print-parse tests |
+| C8 | `ci/develop-verification` | C7 | P3-08, P3-13 | CI on `develop`, full checks, independent review fixes |
+
+### TAC IR and TAC pretty printer
+
+| PR | Branch | Parent | Tasks | Acceptance evidence |
+|---|---|---|---|---|
+| T1 | `feature/tacl-ir` | `develop` | B1-03, B2-01 | Supported subset, typed TAC IR, deterministic allocators |
+| T2 | `feature/tacl-expression-lowering` | T1 | B2-02 | Literals, variables, assignments, arithmetic, relational ops, short circuit |
+| T3 | `feature/tacl-control-flow` | T2 | B2-03 | `if`, chains, loops, `break`, `continue`, golden tests |
+| T4 | `feature/tacl-functions` | T3 | B2-04, B2-05 | Functions, params, calls, returns, explicit unsupported constructs |
+| T5 | `feature/tacl-pretty-printer` | T4 | B2-06 | Stable line-oriented TAC rendering with golden tests |
+| T6 | `feature/tacl-file-cli` | T5 | B2-07, B2-08 | `.rpy` input to saved TAC file, exit codes, CLI tests |
+| T7 | `docs/tacl-guide` | T6 | B2-09, B2-10 | Usage, format, subset, examples, final review |
+
+### Final documentation and release
+
+Merge C8 and T7 into `develop` before final documentation so guide and slides describe verified commit state rather than planned behavior.
+
+| PR | Branch | Parent | Tasks | Acceptance evidence |
+|---|---|---|---|---|
+| D1 | `docs/part-3-guide` | `develop` | P3-09, P3-10, P3-12 | README and implementation guide match released behavior |
+| D2 | `docs/part-3-presentation` | D1 | P3-11 | Presentation deck, examples, architecture, demo, test totals, PR traceability |
+| R1 | release PR `develop` to `main` | `develop` | REL-01, REL-02 | Required checks pass and release revision is verified |
+| cleanup | no PR | after R1 | REL-03 | Merged topic branches pruned safely |
+
+### Pretty-printer scope
+
+- C7 is the existing RPython AST-to-source pretty printer: complete formatting of class declarations, fields, methods, accesses, calls, and assignments.
+- T5 is the bonus TAC pretty printer: deterministic formatting of the dedicated TAC IR.
+- T6 writes T5 output to the requested file. These are separate features and separate PRs.
