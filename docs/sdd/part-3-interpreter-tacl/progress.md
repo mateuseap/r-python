@@ -1,9 +1,9 @@
 # Progress
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
-CURRENT PHASE: IMPLEMENT
-CURRENT TASK: waiting for the user to merge #14 to #20; release PR will follow only after `develop` contains the stack.
-CURRENT BRANCH: docs/part-3-delivery
+CURRENT PHASE: DONE
+CURRENT TASK: none; part 3 and the TAC bonus are released and the showcase is live.
+CURRENT BRANCH: develop
 BASE BRANCH: develop
 
 COMPLETED:
@@ -28,10 +28,10 @@ COMPLETED:
 - P3-08 to P3-13 and B2-10 done on #20 branch: independent review of #14 to #19 found 5 issues; fixed equality typing and instance identity at runtime, reserved TAC names (`tempN`, `LN`, function `main`), printer `end;` and `if x:` spacing; `tuple_get` out-of-range documented as limitation. README, `docs/INTERPRETER_GUIDE.md`, `docs/presentation/interpreter-tacl.html` (21 slides), status notes in earlier guides, CI on `develop` with current actions.
 
 IN PROGRESS:
-- #20 delivery.
+- None.
 
 REMAINING:
-- Merge the reviewed stack #14 to #20; open a fresh release PR only after `develop` contains it.
+- None for the delivery scope.
 - B1-03 and B2-01 through B2-10.
 - REL-01 through REL-03.
 
@@ -83,14 +83,14 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: #14 to #20 open, stacked (#14 targets `develop`; each later PR targets the previous branch)
-DEVELOP MERGE STATUS: PRs #6-#13 merged; #14 open and not merged
-RELEASE PR: not opened
-MAIN RELEASE STATUS: parser phase only
+PR TO DEVELOP: #14 to #20 merged in order
+DEVELOP MERGE STATUS: PRs #6-#20 merged
+RELEASE PR: #22 merged (`release: class type checker, interpreter, typed CLI and TAC generation`)
+MAIN RELEASE STATUS: `main` at ee57451 contains phases 1 to 3 and the TAC bonus; 742 test executions pass
 DEPLOYMENT STATE: homelab showcase deployed (ArgoCD `compilers-showcase` Synced, Healthy)
 LIVE VERIFICATION STATE: all six showcase paths return 200 over valid TLS; `fj.lab` returns 404
-BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
+BRANCH CLEANUP STATUS: every merged topic branch and `release/class-interpreter-tac` deleted; active branches are `main` and `develop`
 
-RELEASE PR: #21 closed as premature because `develop` did not yet contain #14 to #20; reopen after the stack lands
-HOMELAB: mateuseap/homelab#346 (develop) and #347 (release) merged; `compilers.lab.mateuseap.com` live with landing, `/fj/`, and the three R-Python decks; `fj.lab.mateuseap.com` removed and its namespace deleted. Decks are pinned to r-python commit a56fcd4 (from #20); bump `RP_SHA` in `apps/compilers-showcase/deployment.yaml` to the r-python `main` revision after #21 lands.
-EXACT NEXT ACTION: on explicit user command only, merge r-python #14 to #20 in order, then open and merge a fresh release PR; then bump `RP_SHA` in the homelab through a `chore(compilers-showcase)` PR to develop and a `chore(release)` PR to main.
+CLOSED RELEASE PR: #21 closed as premature because `develop` did not yet contain #14 to #20; replaced by #22
+HOMELAB: mateuseap/homelab#346/#347 published `compilers.lab.mateuseap.com`; #348/#349 moved it to Halora, added the study guide page (`/guia.html`, rendered from `docs/PRESENTATION_STUDY_GUIDE.md`) and pinned `RP_SHA` to `main` ee57451. homelab-landing #47/#48 list the showcase and Rabisco; the portfolio lists Rabisco (#100/#101).
+EXACT NEXT ACTION: none. If the guide or decks change, merge to `main`, then bump `RP_SHA` in homelab `apps/compilers-showcase/deployment.yaml`.
