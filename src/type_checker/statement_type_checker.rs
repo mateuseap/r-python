@@ -420,7 +420,7 @@ fn check_func_def_stmt(
 
 fn field_initializer_is_closed(exp: &Expression, env: &Environment<Type>) -> bool {
     match exp {
-        Expression::Var(_) | Expression::Lambda(_) => false,
+        Expression::Var(_) | Expression::Lambda(_) | Expression::ClassInstance(_) => false,
         Expression::FuncCall(name, args) => {
             env.lookup_class(name).is_some()
                 && args.iter().all(|e| field_initializer_is_closed(e, env))
@@ -507,7 +507,7 @@ fn expression_constructs_class(exp: &Expression, class_name: &Name) -> bool {
         Expression::Constructor(_, args) => args
             .iter()
             .any(|e| expression_constructs_class(e, class_name)),
-        Expression::Lambda(_) => false,
+        Expression::Lambda(_) | Expression::ClassInstance(_) => false,
         Expression::CTrue
         | Expression::CFalse
         | Expression::CInt(_)
