@@ -563,19 +563,20 @@ a.id = <span class="n">2</span>;            <span class="c">// erro: id é val</
   <div class="cols w-40 grow">
     <div class="stack">
       <div><div class="big-num">59</div><div class="num-label">testes de classes no type checker, escritos em RPython e passados pelo parser</div></div>
-      <div><div class="big-num" style="color:var(--ink)">0</div><div class="num-label">regressões: o comando completo executa 740 testes, todos passando</div></div>
+      <div><div class="big-num" style="color:var(--ink)">0</div><div class="num-label">regressões: o comando completo executa 741 testes, todos passando</div></div>
     </div>
-    <table>
+    <table style="font-size:16px;line-height:1.22">
       <thead><tr><th>Módulo</th><th>O que verifica</th></tr></thead>
       <tbody>
         <tr><td class="mono">class_declaration</td><td>duplicatas, inicializador, tipo desconhecido, <code>Point()</code>, <code>[]</code> e <code>Nothing</code></td></tr>
         <tr><td class="mono">edge_cases</td><td>namespace, defaults fechados, ciclo direto, retornos <code>Nothing</code>/<code>[]</code>, <code>return</code> fora de função</td></tr>
-        <tr><td class="mono">class_types_outside_classes</td><td>tipos de classe em parâmetros, retornos e variáveis; retorno obrigatório em funções não-<code>Unit</code></td></tr>
+        <tr><td class="mono">class_types_outside_classes</td><td>tipos de classe em parâmetros, retornos e variáveis</td></tr>
+        <tr><td class="mono">function_returns</td><td>funções não-<code>Unit</code> retornam em todos os caminhos; <code>Unit</code> pode terminar sem <code>return</code></td></tr>
         <tr><td class="mono">methods</td><td><code>self</code> certo e errado, corpo checado, método não vira função global</td></tr>
         <tr><td class="mono">field_access</td><td>tipo do campo, campo inexistente, ponto em não-classe, encadeamento</td></tr>
         <tr><td class="mono">method_call</td><td>retorno, <code>self</code> implícito, quantidade e tipo de argumentos</td></tr>
         <tr><td class="mono">field_assignment</td><td><code>var</code> aceito, <code>val</code> rejeitado, tipo errado, <code>self.campo = v</code></td></tr>
-        <tr><td class="mono">exemplos</td><td>os dois exemplos válidos tipam; os cinco inválidos falham com a mensagem certa</td></tr>
+
       </tbody>
     </table>
   </div>

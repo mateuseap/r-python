@@ -44,7 +44,7 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (740 test executions passed with all features)
+- `cargo test --all-targets --all-features` (741 test executions passed with all features)
 - `cargo test --test class_runtime_values_tests` (3 passed)
 - `cargo test --test class_interpreter_fields_tests` (6 passed)
 - `cargo test --test class_interpreter_methods_tests` (7 passed)

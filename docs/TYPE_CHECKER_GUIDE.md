@@ -143,7 +143,7 @@ o que o type checker rejeita (campos só são alcançados por `self`). Passou a 
 ### PR #8: runner e programas inválidos
 
 - `examples/typecheck.rs`: lê um arquivo, faz o parse e o type check, e imprime o
-  primeiro erro. Necessário porque `cargo run` não invoca o type checker.
+  primeiro erro. Na fase 2 isso era necessário porque `cargo run` ainda não invocava o type checker; a fase 3 integrou essa verificação ao CLI.
 - `examples/classes/type_errors/`: cinco programas aceitos pelo parser, cada um com um
   único erro de tipo.
 
@@ -156,7 +156,7 @@ o que o type checker rejeita (campos só são alcançados por `self`). Passou a 
 | Statement | O que o type checker faz | Ambiente depois |
 |---|---|---|
 | `class Point: ... end` | registra `Point`; checa `x`, `y`, `init` e `get_x` | `Point` declarada |
-| dentro de `init`: `self.x = x` | `self : Point`, `x` é `var Int`, valor `x : Int` | sem mudança |
+| dentro de `init`: `self.x = x` | `self : Point`, parâmetro imutável `x : Int`, campo `self.x : var Int` | sem mudança |
 | dentro de `get_x`: `return self.x` | `self.x : Int` bate com o retorno `Int` | sem mudança |
 | `val p = Point()` | `Point` é classe, sem argumentos: `TClass("Point")` | `p : Point` |
 | `p.init(3, 4)` | `init` espera `(Int, Int)` depois de `self`; recebe `(Int, Int)` | sem mudança |
@@ -218,10 +218,9 @@ consultando o ambiente, sem nó `New` e sem mudar o parser.
 assinaturas.** Permite campos e métodos que citam a própria classe e métodos que chamam
 outros declarados mais abaixo.
 
-**O type checker não foi ligado ao `cargo run`.** Os exemplos antigos usam
-`var _ = print(...)` várias vezes, e o type checker trata a redeclaração de `_` como erro.
-Ligá-lo agora quebraria esses exemplos. O runner `examples/typecheck.rs` cobre a
-demonstração.
+**Na fase 2, o type checker ainda não estava ligado ao `cargo run`.** O runner
+`examples/typecheck.rs` isolava a demonstração. A fase 3 integrou o checker ao CLI e
+passou a tratar `_` como nome de descarte redeclarável, preservando os exemplos antigos.
 
 ---
 
@@ -236,6 +235,7 @@ passados pelo parser, então cada teste se lê como a linguagem.
 | `declaration_edge_cases` | colisões classe/variável/função, defaults fechados, ciclo direto, recursão por `Maybe`, retornos `Nothing`/`[]`, `return` fora de função |
 | `methods` | `self` válido e inválido, método duplicado, corpo checado, parâmetro com tipo desconhecido, método que cria instância, método não vira função global |
 | `class_types_outside_classes` | parâmetro e retorno de função com classe desconhecida, função que instancia classe |
+| `function_returns` | função não-`Unit` retorna em todos os caminhos; função `Unit` pode terminar sem `return` |
 | `field_access` | tipo do campo, campo de instanciação, aritmética, campo inexistente, ponto em não-classe, encadeamento |
 | `method_call` | tipo de retorno, `self` implícito, método chamando método, método inexistente, quantidade e tipo de argumentos, ponto em não-classe, corpo usando campo inexistente |
 | `field_assignment` | `var` aceito, `val` rejeitado, tipo errado, campo inexistente, `self.campo = v`, `val` não congela campos `var` |
@@ -243,7 +243,7 @@ passados pelo parser, então cada teste se lê como a linguagem.
 
 ```bash
 cargo test --test type_checker_classes_tests   # 59 testes
-cargo test --all-targets --all-features       # 740 execuções, todas passando
+cargo test --all-targets --all-features       # 741 execuções, todas passando
 ```
 
 ---
