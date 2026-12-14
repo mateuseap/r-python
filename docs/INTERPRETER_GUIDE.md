@@ -209,7 +209,7 @@ cargo test --all-targets --all-features
 | `tests/pretty_print_tests.rs` | formatação de classes e round trip |
 | `tests/tac_lowering_tests.rs` | receitas de TAC, funções, construções não suportadas, golden |
 
-O comando completo executa 742 testes (a suíte unitária também roda no alvo binário), todos passando. O CI roda o mesmo `cargo test --all-targets --all-features` em PRs para `develop` e `main`.
+O comando completo executa 743 testes (a suíte unitária também roda no alvo binário), todos passando. O CI roda o mesmo `cargo test --all-targets --all-features` em PRs para `develop` e `main`.
 
 ## 10. Limitações atuais
 
