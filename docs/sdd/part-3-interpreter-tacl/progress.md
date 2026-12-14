@@ -2,7 +2,7 @@
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: IMPLEMENT
-CURRENT TASK: waiting for the user to merge #14 to #20, release #21, and homelab #345.
+CURRENT TASK: waiting for the user to merge #14 to #20 and release #21.
 CURRENT BRANCH: docs/part-3-delivery
 BASE BRANCH: develop
 
@@ -87,10 +87,10 @@ PR TO DEVELOP: #14 to #20 open, stacked (#14 targets `develop`; each later PR ta
 DEVELOP MERGE STATUS: PRs #6-#13 merged; #14 open and not merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
-DEPLOYMENT STATE: final homelab showcase pending after release
-LIVE VERIFICATION STATE: `compilers.lab.mateuseap.com` not deployed
+DEPLOYMENT STATE: homelab showcase deployed (ArgoCD `compilers-showcase` Synced, Healthy)
+LIVE VERIFICATION STATE: all six showcase paths return 200 over valid TLS; `fj.lab` returns 404
 BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
 
 RELEASE PR: #21 (`develop` to `main`) open, not merged
-HOMELAB PR: mateuseap/homelab#345 open: `compilers.lab.mateuseap.com` replaces `fj.lab.mateuseap.com`; pin `RP_SHA` to the r-python `main` revision after #21 lands, then delete the empty `fj-presentation` namespace after sync
-EXACT NEXT ACTION: on explicit user command only, merge #14 to #20 in order, then #21, bump `RP_SHA` in homelab#345, merge it through homelab develop and main, verify `https://compilers.lab.mateuseap.com` and its four decks, confirm `fj.lab.mateuseap.com` is gone. Never merge without explicit user command.
+HOMELAB: mateuseap/homelab#346 (develop) and #347 (release) merged; `compilers.lab.mateuseap.com` live with landing, `/fj/`, and the three R-Python decks; `fj.lab.mateuseap.com` removed and its namespace deleted. Decks are pinned to r-python commit a56fcd4 (from #20); bump `RP_SHA` in `apps/compilers-showcase/deployment.yaml` to the r-python `main` revision after #21 lands.
+EXACT NEXT ACTION: on explicit user command only, merge r-python #14 to #20 in order, then #21; then bump `RP_SHA` in the homelab through a `chore(compilers-showcase)` PR to develop and a `chore(release)` PR to main.
