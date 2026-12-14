@@ -154,3 +154,54 @@ fn unsupported_constructs_report_explicit_errors() {
         "[TAC Error] unsupported construct: For"
     );
 }
+
+#[test]
+fn functions_load_parameters_and_calls_pass_params_in_order() {
+    let (_, stmts) = parse(
+        "def soma(x: Int, y: Int) -> Int: return x + y; end; \
+         def nada() -> Unit: val z = 1; end; \
+         val r = soma(1, 2 * 3); nada();",
+    )
+    .unwrap();
+    let out = r_python::tacl::print_program(&lower_program(&stmts).unwrap());
+    assert_eq!(
+        out,
+        "soma:
+    x = @parameter0
+    y = @parameter1
+    temp1 = x + y
+    return temp1
+
+nada:
+    z = 1
+    return
+
+main:
+    temp2 = 2 * 3
+    param 1
+    param temp2
+    temp3 = call soma, 2
+    r = temp3
+    call nada, 0
+"
+    );
+}
+
+#[test]
+fn break_inside_function_does_not_see_outer_loop() {
+    assert_eq!(
+        lower_err("while True: def f() -> Unit: break; end; end;"),
+        "[TAC Error] break/continue outside of a loop"
+    );
+}
+
+#[test]
+fn golden_examples_match_saved_tac() {
+    for name in ["soma", "fatorial", "controle"] {
+        let src = std::fs::read_to_string(format!("examples/tacl/{name}.rpy")).unwrap();
+        let expected = std::fs::read_to_string(format!("examples/tacl/{name}.tac")).unwrap();
+        let (_, stmts) = parse(&src).unwrap();
+        let out = r_python::tacl::print_program(&lower_program(&stmts).unwrap());
+        assert_eq!(out, expected, "golden mismatch for {name}");
+    }
+}

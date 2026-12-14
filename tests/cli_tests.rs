@@ -57,3 +57,33 @@ fn equality_between_unrelated_types_is_rejected() {
         .failure()
         .stderr(contains("cannot compare String with Int"));
 }
+
+#[test]
+fn tac_flag_prints_and_saves_three_address_code() {
+    let out = std::env::temp_dir().join("rpython_cli_soma.tac");
+    let _ = std::fs::remove_file(&out);
+    let expected = std::fs::read_to_string("examples/tacl/soma.tac").unwrap();
+    cli()
+        .args(["examples/tacl/soma.rpy", "--tac"])
+        .arg(&out)
+        .assert()
+        .success()
+        .stdout(expected.clone());
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), expected);
+}
+
+#[test]
+fn tac_flag_rejects_unsupported_constructs_and_bad_usage() {
+    let out = std::env::temp_dir().join("rpython_cli_class.tac");
+    cli()
+        .args(["examples/classes/point_full.rpy", "--tac"])
+        .arg(&out)
+        .assert()
+        .failure()
+        .stderr(contains("[TAC Error] unsupported construct: ClassDef"));
+    cli()
+        .args(["examples/tacl/soma.rpy", "--tac"])
+        .assert()
+        .code(2)
+        .stderr(contains("uso:"));
+}
