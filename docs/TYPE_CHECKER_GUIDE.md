@@ -1,5 +1,7 @@
 # Guia de Implementação: type checker de classes no RPython
 
+> **Status (fase 3):** o interpretador agora executa classes e o CLI checa tipos antes de executar. Veja `docs/INTERPRETER_GUIDE.md`, `docs/TACL_GUIDE.md` e `docs/presentation/interpreter-tacl.html`. O texto abaixo descreve o projeto no fim desta fase.
+
 Fase 2 do projeto de classes. A fase 1 ensinou o parser a reconhecer a sintaxe; esta fase
 ensina o **type checker** a decidir se um programa com classes é bem tipado. O
 interpretador continua fora do escopo: ele ainda não executa classes.

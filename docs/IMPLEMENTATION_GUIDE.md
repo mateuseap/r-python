@@ -1,5 +1,7 @@
 # Guia de Implementação: sintaxe de classes no parser do RPython
 
+> **Status (fase 3):** o interpretador agora executa classes e o CLI checa tipos antes de executar. Veja `docs/INTERPRETER_GUIDE.md`, `docs/TACL_GUIDE.md` e `docs/presentation/interpreter-tacl.html`. O texto abaixo descreve o projeto no fim desta fase.
+
 Este documento explica o que foi feito na fase 1 do projeto de classes, cujo escopo,
 definido pelo professor, é **somente o parser**. O objetivo é permitir explicar a
 implementação sem depender de decorar o código.

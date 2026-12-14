@@ -1,5 +1,7 @@
 # Proposta: Extensão de RPython para Suporte a Classes
 
+> **Status (fase 3):** o interpretador agora executa classes e o CLI checa tipos antes de executar. Veja `docs/INTERPRETER_GUIDE.md`, `docs/TACL_GUIDE.md` e `docs/presentation/interpreter-tacl.html`. O texto abaixo é a proposta original, mantida como registro.
+
 ## 1. Análise do Repositório RPython
 
 ### 1.1 Arquitetura Atual

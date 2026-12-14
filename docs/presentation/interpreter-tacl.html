@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpretador de classes e TAC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Design tokens. Cores oficiais do Manual de Identidade Visual
+   CIn-UFPE (ago. 2020): vermelho #DB1E2F (primária), vermelho
+   escuro #AF0421, preto #231F20, cinza claro #E0E1E0.
+   Tipografia institucional é Proxima Nova (licenciada); Figtree
+   é usada como substituta aberta de mesmo desenho geométrico.
+   ============================================================ */
+:root {
+  /* colors */
+  --cin-red: #DB1E2F;
+  --cin-red-dark: #AF0421;
+  --cin-black: #231F20;
+  --cin-gray: #E0E1E0;
+  --paper: #FFFFFF;
+  --paper-2: #F3F3F2;
+  --ink: var(--cin-black);
+  --ink-2: #5B5657;
+  --ink-3: #8C8788;
+  --line: var(--cin-gray);
+  --hl-now: rgba(219, 30, 47, .10);
+  --red-tint: #FBEDEE;
+  --hl-done: rgba(35, 31, 32, .06);
+  --code-bg: #FAFAF9;
+
+  /* typography */
+  --font-sans: "Figtree", "Proxima Nova", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --fs-display: 112px;
+  --fs-h1: 64px;
+  --fs-h2: 40px;
+  --fs-lead: 30px;
+  --fs-body: 25px;
+  --fs-small: 19px;
+  --fs-code: 21px;
+  --lh-tight: 1.04;
+  --lh-body: 1.42;
+
+  /* spacing (8px grid) */
+  --sp-1: 8px; --sp-2: 16px; --sp-3: 24px; --sp-4: 32px;
+  --sp-6: 48px; --sp-8: 64px; --sp-10: 80px; --sp-12: 96px;
+
+  /* radius: código e painéis têm canto; estrutura é reta */
+  --r-0: 0; --r-1: 4px; --r-2: 10px;
+
+  /* motion */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --dur-1: 160ms; --dur-2: 320ms; --dur-3: 560ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--cin-black);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- stage 16:9, escalado para qualquer tela ---------- */
+.viewport { position: fixed; inset: 0; }
+.deck {
+  position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px;
+  transform: translate(-50%, -50%) scale(var(--scale, 1)); transform-origin: center;
+  background: var(--paper);
+  overflow: hidden;
+}
+.slide {
+  position: absolute; inset: 0;
+  padding: var(--sp-10) var(--sp-12) var(--sp-12);
+  display: flex; flex-direction: column;
+  opacity: 0; visibility: hidden;
+  transform: translateX(24px);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2);
+}
+.slide.active { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.slide.past { transform: translateX(-24px); }
+
+/* faixa vermelha à esquerda: assinatura visual recorrente */
+.slide::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px;
+  background: var(--cin-red);
+}
+.slide.inverse { background: var(--cin-black); color: #fff; }
+.slide.inverse::before { background: var(--cin-red); }
+.slide.dark { background: var(--cin-black); color: #fff; }
+
+/* ---------- tipografia ---------- */
+h1 { font-size: var(--fs-h1); line-height: var(--lh-tight); font-weight: 800; letter-spacing: -.02em; max-width: 22ch; }
+h2 { font-size: var(--fs-h2); line-height: 1.12; font-weight: 700; letter-spacing: -.01em; }
+.display { font-size: var(--fs-display); line-height: .98; font-weight: 800; letter-spacing: -.035em; }
+.lead { font-size: var(--fs-lead); line-height: 1.34; color: var(--ink-2); max-width: 46ch; }
+.inverse .lead, .dark .lead { color: rgba(255,255,255,.86); }
+p, li { font-size: var(--fs-body); line-height: var(--lh-body); }
+.small { font-size: var(--fs-small); color: var(--ink-3); }
+.inverse .small, .dark .small { color: rgba(255,255,255,.7); }
+code, pre, .mono, .callstack, .ast, .grammar, .term { font-family: var(--font-mono); font-variant-ligatures: none; }
+p code, li code, td code { font-size: .86em; background: var(--paper-2); padding: 1px 6px; border-radius: var(--r-1); }
+.inverse p code, .dark p code, .dark li code { background: rgba(255,255,255,.12); }
+strong { font-weight: 700; }
+.red { color: var(--cin-red); }
+
+.head { margin-bottom: var(--sp-6); }
+.head .kicker { font-size: var(--fs-small); color: var(--cin-red); font-weight: 600; margin-bottom: var(--sp-2); }
+.inverse .head .kicker { color: #FF6B78; }
+
+/* ---------- layout helpers ---------- */
+.grow { flex: 1; min-height: 0; }
+.cols { display: grid; gap: var(--sp-8); grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+.cols.w-60 { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+.cols.w-40 { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
+.stack > * + * { margin-top: var(--sp-3); }
+ul.clean { list-style: none; padding: 0; }
+ul.clean li { padding-left: 28px; position: relative; }
+ul.clean li + li { margin-top: var(--sp-2); }
+ul.clean li::before { content: ""; position: absolute; left: 0; top: .62em; width: 12px; height: 3px; background: var(--cin-red); }
+.inverse ul.clean li::before { background: var(--cin-red); }
+
+/* ---------- code ---------- */
+pre.code {
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--r-2);
+  padding: var(--sp-3) var(--sp-4); font-size: var(--fs-code); line-height: 1.5;
+  white-space: pre; overflow: hidden; color: var(--ink);
+}
+pre.code.sm { font-size: 18px; line-height: 1.45; }
+pre.code.xs { font-size: 16px; line-height: 1.4; }
+.dark pre.code { background: #2E2A2B; border-color: #3B3637; color: #F2F2F2; }
+.k { color: var(--cin-red-dark); font-weight: 600; }   /* keyword */
+.t { color: #1F5FA8; }                                  /* type */
+.s { color: #2F7A3E; }                                  /* string */
+.c { color: var(--ink-3); font-style: italic; }         /* comment */
+.n { color: #8A4B00; }                                  /* number */
+.add { background: rgba(219,30,47,.09); box-shadow: inset 4px 0 0 var(--cin-red); display: inline-block; width: 100%; }
+.dark .k { color: #FF6B78; } .dark .t { color: #8CC4FF; } .dark .s { color: #9BDB9F; } .dark .c { color: #A59FA0; } .dark .n { color: #FFC07A; }
+
+/* ---------- pipeline ---------- */
+.pipeline { display: flex; align-items: stretch; gap: 0; margin-top: var(--sp-4); }
+.stage {
+  flex: 1; border: 2px solid var(--ink); padding: var(--sp-3);
+  position: relative; background: var(--paper);
+  transition: opacity var(--dur-2), background var(--dur-2), color var(--dur-2), border-color var(--dur-2);
+}
+.stage + .stage { border-left: none; }
+.stage h3 { font-size: 28px; font-weight: 700; }
+.stage p { font-size: var(--fs-small); color: var(--ink-2); margin-top: 6px; line-height: 1.35; }
+.stage .file { font-family: var(--font-mono); font-size: 15px; color: var(--ink-3); margin-top: var(--sp-2); }
+.stage.focus { background: var(--red-tint); color: var(--ink); border-color: var(--cin-red); box-shadow: inset 0 6px 0 var(--cin-red); }
+.stage.focus p, .stage.focus .file { color: var(--ink-2); }
+.stage.dim { opacity: .32; }
+.pipeline.flow .stage::after {
+  content: ""; position: absolute; right: -11px; top: 50%; width: 20px; height: 20px;
+  background: inherit; border-top: 2px solid; border-right: 2px solid; border-color: inherit;
+  transform: translateY(-50%) rotate(45deg); z-index: 2;
+}
+.pipeline.flow .stage:last-child::after { display: none; }
+
+/* ---------- steps (fragmentos) ---------- */
+[data-at] { transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+[data-at]:not(.shown) { opacity: 0; transform: translateY(8px); }
+.only { display: none; }
+.only.on { display: block; animation: fadein var(--dur-2) var(--ease-out); }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- parser tracer ---------- */
+.tracer { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.2fr); gap: var(--sp-4); flex: 1; min-height: 0; }
+.tracer .pane { display: flex; flex-direction: column; min-height: 0; }
+.pane-title { font-size: var(--fs-small); font-weight: 700; color: var(--ink-2); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
+.pane-title .mono { font-weight: 400; color: var(--ink-3); font-size: 16px; }
+.tracer pre.code { flex: 1; font-size: 20px; }
+.seg { border-radius: 3px; transition: background var(--dur-2), color var(--dur-2), box-shadow var(--dur-2); }
+.seg.done { background: var(--hl-done); color: var(--ink-3); }
+.seg.done .k, .seg.done .t, .seg.done .n, .seg.done .s { color: inherit; }
+.seg.now { background: var(--hl-now); box-shadow: 0 2px 0 var(--cin-red); color: var(--ink); }
+.callstack { background: var(--cin-black); color: #fff; border-radius: var(--r-2); padding: var(--sp-3); flex: 1; font-family: var(--font-mono); font-size: 17px; line-height: 1.5; overflow: hidden; }
+.callstack .frame { display: block; padding-left: calc(var(--d, 0) * 18px); color: rgba(255,255,255,.62); }
+.callstack .frame.top { color: #fff; }
+.callstack .frame.top::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--cin-red); margin-right: 8px; vertical-align: middle; }
+.callstack .note { font-family: var(--font-sans); font-size: 19px; line-height: 1.4; color: rgba(255,255,255,.9); margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid rgba(255,255,255,.18); }
+.ast { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--r-2); padding: var(--sp-3); flex: 1; font-family: var(--font-mono); font-size: 18px; line-height: 1.5; overflow: hidden; }
+.ast .ln { display: block; white-space: pre; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), background var(--dur-3); border-radius: 3px; }
+.ast .ln:not(.shown) { opacity: 0; transform: translateX(-10px); }
+.ast .ln.fresh { background: var(--hl-now); }
+.ast .ty { color: var(--cin-red-dark); font-weight: 600; }
+
+/* ---------- tabelas ---------- */
+table { border-collapse: collapse; width: 100%; font-size: var(--fs-small); }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.35; }
+th { font-weight: 700; color: var(--ink-2); border-bottom: 2px solid var(--ink); }
+td.ok { color: #1E6B35; font-weight: 700; }
+td.no { color: var(--ink-3); }
+
+/* ---------- PR cards ---------- */
+.prs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+.pr { border-top: 4px solid var(--cin-red); background: var(--paper-2); padding: var(--sp-4); border-radius: 0 0 var(--r-2) var(--r-2); }
+.pr.muted { border-top-color: var(--ink-3); }
+.pr .id { font-family: var(--font-mono); font-size: 18px; color: var(--ink-3); }
+.pr h3 { font-size: 26px; margin: 8px 0 var(--sp-2); line-height: 1.2; }
+.pr li { font-size: 19px; line-height: 1.4; }
+
+/* ---------- capa ---------- */
+.cover { justify-content: space-between; }
+.cover .meta { display: flex; justify-content: space-between; align-items: end; font-size: var(--fs-small); }
+.cover .bar { height: 12px; width: 240px; background: var(--cin-red); margin-bottom: var(--sp-6); }
+
+/* ---------- chrome: progresso, contador, controles ---------- */
+.chrome { position: absolute; left: 12px; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; padding: 0 var(--sp-6) 0 var(--sp-12); gap: var(--sp-3); z-index: 10; pointer-events: none; }
+.chrome .where { font-size: 16px; color: var(--ink-3); flex: 1; }
+.chrome .count { font-family: var(--font-mono); font-size: 16px; color: var(--ink-2); }
+.chrome button { pointer-events: auto; background: none; border: 1px solid var(--line); color: var(--ink-2); width: 40px; height: 40px; border-radius: var(--r-1); font: 600 18px var(--font-sans); cursor: pointer; display: grid; place-items: center; transition: background var(--dur-1), color var(--dur-1); }
+.chrome button:hover { background: var(--cin-red); color: #fff; border-color: var(--cin-red); }
+.chrome button:focus-visible { outline: 3px solid var(--cin-red); outline-offset: 2px; }
+.deck.on-color .chrome .where, .deck.on-color .chrome .count { color: rgba(255,255,255,.8); }
+.deck.on-color .chrome button { color: #fff; border-color: rgba(255,255,255,.4); }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(35,31,32,.08); z-index: 11; }
+.progress i { display: block; height: 100%; width: 0; background: var(--cin-red); transition: width var(--dur-3) var(--ease-in-out); }
+.deck.on-color .progress i { background: var(--cin-red); }
+.steps-dots { display: flex; gap: 6px; }
+.steps-dots b { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background var(--dur-1); }
+.steps-dots b.on { background: var(--cin-red); }
+
+/* ---------- misc ---------- */
+.callout { border-left: 6px solid var(--cin-red); padding: var(--sp-2) var(--sp-3); background: var(--paper-2); font-size: var(--fs-body); line-height: 1.4; }
+.grammar { font-family: var(--font-mono); font-size: 22px; line-height: 1.7; }
+.grammar .nt { color: var(--cin-red-dark); font-weight: 600; }
+.grammar .lit { background: var(--paper-2); padding: 0 6px; border-radius: 3px; }
+.grammar .new { box-shadow: inset 4px 0 0 var(--cin-red); padding-left: 16px; display: block; background: rgba(219,30,47,.05); }
+.grammar .old { padding-left: 16px; display: block; color: var(--ink-3); }
+.term { background: var(--cin-black); color: #EDEDED; border-radius: var(--r-2); padding: var(--sp-3) var(--sp-4); font: 19px/1.55 var(--font-mono); white-space: pre; }
+.term .p { color: #FF6B78; }
+.term .ok { color: #9BDB9F; }
+.term .err { color: #FFB4BB; }
+.big-num { font-size: 96px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--cin-red); }
+.num-label { font-size: var(--fs-small); color: var(--ink-2); margin-top: 8px; }
+.ladder { font-family: var(--font-mono); font-size: 20px; }
+.ladder div { padding: 8px 14px; border-left: 3px solid var(--line); }
+.ladder div.hot { border-left-color: var(--cin-red); background: rgba(219,30,47,.07); font-weight: 600; }
+.ladder div span { color: var(--ink-3); font-family: var(--font-sans); font-size: 17px; margin-left: 10px; }
+</style>
+</head>
+<body>
+<div class="viewport">
+<main class="deck" id="deck" aria-live="polite">
+
+
+<!-- 1. Capa -->
+<section class="slide inverse cover" data-title="Capa">
+  <div>
+    <div class="bar" aria-hidden="true"></div>
+    <div class="display">Classes no<br>RPython</div>
+    <p class="lead" style="margin-top:var(--sp-4)">Fase 3: o interpretador executa classes. Bônus: geração de TAC e pretty printer.</p>
+  </div>
+  <div class="meta">
+    <span>Compiladores<br>Centro de Informática, UFPE</span>
+    <span class="small">Use as setas, Espaço ou PageUp/PageDown. F para tela cheia.</span>
+  </div>
+</section>
+
+<!-- 2. Onde estamos -->
+<section class="slide" data-title="Onde estamos" data-steps="1">
+  <div class="head"><div class="kicker">Recapitulando as fases 1 e 2</div><h1>Agora o programa com classes roda</h1></div>
+  <div class="pipeline flow">
+    <div class="stage"><h3>Parser</h3><p>Fase 1: reconhece <code>class</code>, <code>obj.campo</code> e <code>obj.metodo()</code></p><div class="file">src/parser/</div></div>
+    <div class="stage"><h3>Type checker</h3><p>Fase 2: rejeita programas mal tipados</p><div class="file">src/type_checker/</div></div>
+    <div class="stage focus"><h3>Interpretador</h3><p>Fase 3: instâncias, campos e métodos em runtime</p><div class="file">src/interpreter/</div></div>
+    <div class="stage" data-focus="1"><h3>TAC</h3><p>Bônus: código de três endereços salvo em arquivo</p><div class="file">src/tacl/</div></div>
+  </div>
+  <div class="cols" style="margin-top:var(--sp-6)">
+    <p class="lead">Ao fim da fase 2, o type checker aceitava <code>point_full.rpy</code>, mas o interpretador respondia "not implemented yet".</p>
+    <p class="lead" data-at="1">Agora o <code>cargo run</code> checa tipos, executa classes e, com <code>--tac</code>, traduz o programa para TAC.</p>
+  </div>
+</section>
+
+<!-- 3. O que faltava -->
+<section class="slide" data-title="O que faltava">
+  <div class="head"><div class="kicker">Lacunas</div><h1>O que o interpretador não sabia fazer</h1></div>
+  <table>
+    <thead><tr><th style="width:12%">Requisito</th><th style="width:44%">Problema</th><th>Solução</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">INT-01</td><td><code>ClassDef</code> caía em "not implemented yet"</td><td><code>map_class</code> no ambiente de execução</td></tr>
+      <tr><td class="mono">INT-02, 14</td><td><code>Point()</code> não criava objeto</td><td>Desvio em <code>eval_function_call</code>, defaults avaliados a cada instância</td></tr>
+      <tr><td class="mono">INT-03, 05</td><td><code>obj.campo</code> e <code>obj.campo = v</code> não executavam</td><td><code>eval_field_access</code> e <code>FieldAssignment</code></td></tr>
+      <tr><td class="mono">INT-04, 13</td><td><code>obj.metodo(args)</code> não executava</td><td><code>eval_method_call</code> com <code>self</code> implícito</td></tr>
+      <tr><td class="mono">INT-12</td><td>Corpo sem <code>return</code> era erro, mas <code>init</code> não tem <code>return</code></td><td>Métodos <code>Unit</code> terminam com <code>CVoid</code></td></tr>
+      <tr><td class="mono">INT-11</td><td><code>cargo run</code> executava sem checar tipos</td><td>Type checker antes do interpretador</td></tr>
+      <tr><td class="mono">INT-10</td><td>Pretty print de classe era um placeholder</td><td><code>ClassDef</code> e <code>FieldAssignment</code> completos</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 4. Representação -->
+<section class="slide" data-title="Instâncias em runtime">
+  <div class="head"><div class="kicker">src/ir/ast.rs</div><h1>Uma instância é um mapa de campos compartilhado</h1></div>
+  <div class="cols w-60 grow">
+<pre class="code sm"><span class="k">pub struct</span> <span class="t">ClassInstance</span> {
+    <span class="k">pub</span> class_name: Name,
+    <span class="k">pub</span> fields: <span class="t">Rc</span>&lt;<span class="t">RefCell</span>&lt;HashMap&lt;Name, Expression&gt;&gt;&gt;,
+}
+
+<span class="k">impl</span> <span class="t">ClassInstance</span> {
+    <span class="k">pub fn</span> same_instance(&amp;self, other: &amp;Self) -&gt; bool {
+        Rc::ptr_eq(&amp;self.fields, &amp;other.fields)
+    }
+}
+
+<span class="k">pub enum</span> <span class="t">Expression</span> {
+    <span class="c">// ...</span>
+<span class="add">    ClassInstance(ClassInstance),</span>
+}</pre>
+    <div class="stack">
+      <p><code>Rc</code> permite vários donos do mesmo mapa. <code>RefCell</code> permite mudar o mapa através de qualquer um deles.</p>
+      <div class="callout">Com um <code>HashMap</code> clonado, <code>val b = a; b.x = 1</code> deixaria <code>a.x</code> intacto. Isso não é objeto, é cópia.</div>
+      <ul class="clean">
+        <li>Igualdade é por <strong>identidade</strong>: mesma classe e <code>Rc::ptr_eq</code></li>
+        <li><code>Debug</code> mostra só os nomes dos campos, então um objeto que aponta para si mesmo não gera recursão infinita</li>
+      </ul>
+      <p class="small">O interpretador é single-threaded. Se isso mudar, o caminho é <code>Arc&lt;RwLock&lt;_&gt;&gt;</code> ou um heap próprio.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Aliasing -->
+<section class="slide" data-title="Aliasing" data-steps="4" data-tracer="t1">
+  <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">tests/class_interpreter_fields_tests.rs</div><h2>Dois nomes, um objeto</h2></div>
+  <div class="tracer" id="t1">
+    <div class="pane">
+      <div class="pane-title">Programa</div>
+<pre class="code" style="font-size:19px"><span class="seg" data-on="1"><span class="k">class</span> Counter:
+    <span class="k">var</span> n: <span class="t">Int</span> = <span class="n">0</span>;
+<span class="k">end</span></span>;
+<span class="seg" data-on="2"><span class="k">val</span> a = Counter()</span>;
+<span class="seg" data-on="3"><span class="k">val</span> b = a</span>;
+<span class="seg" data-on="4">b.n = <span class="n">9</span></span>;
+<span class="k">val</span> n = a.n;  <span class="c">// 9</span></pre>
+    </div>
+    <div class="pane">
+      <div class="pane-title">Interpretador</div>
+      <div class="callstack">
+        <div class="only" data-only="0"><span class="frame top">execute_block</span><div class="note">Cada statement recebe o ambiente e devolve um novo.</div></div>
+        <div class="only" data-only="1"><span class="frame top">Statement::ClassDef</span><div class="note"><code>map_class</code> guarda a classe. Nenhum objeto existe ainda.</div></div>
+        <div class="only" data-only="2"><span class="frame top">eval_function_call</span><div class="note"><code>Counter</code> é classe: avalia o default <code>0</code> e cria um <code>Rc</code> novo.</div></div>
+        <div class="only" data-only="3"><span class="frame top">eval_lookup</span><div class="note">Copiar o valor de <code>a</code> copia o <code>Rc</code>, não o mapa. <code>a</code> e <code>b</code> apontam para o mesmo lugar.</div></div>
+        <div class="only" data-only="4"><span class="frame top">Statement::FieldAssignment</span><div class="note"><code>borrow_mut</code> troca o valor no mapa compartilhado. Lendo por <code>a</code>, o resultado é <code>9</code>.</div></div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="pane-title">Memória</div>
+      <div class="ast">
+<span class="ln" data-at="1"><span class="ty">Counter</span>: n = 0 (default)</span><span class="ln" data-at="2"><span class="ty">#1</span> Counter { n: 0 }</span><span class="ln" data-at="2">a ──▶ #1</span><span class="ln" data-at="3">b ──▶ #1</span><span class="ln" data-at="4"><span class="ty">#1</span> Counter { n: 9 }</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Instanciação -->
+<section class="slide" data-title="Instanciação">
+  <div class="head"><div class="kicker">src/interpreter/expression_eval.rs</div><h1><code style="background:none;padding:0;font-size:.9em">Point()</code> cria campos novos a cada chamada</h1></div>
+  <div class="cols w-60 grow">
+<pre class="code xs"><span class="k">pub fn</span> eval_function_call(func_name: Name, args: Vec&lt;Expression&gt;,
+                          env: &amp;Environment&lt;Expression&gt;) -&gt; ... {
+    <span class="k">if let</span> Some(class) = env.lookup_class(&amp;func_name).cloned() {
+        <span class="k">if</span> !args.is_empty() {
+            <span class="k">return</span> Err(format!(
+                <span class="s">"[Runtime Error] class '{}' has no constructor with arguments."</span>,
+                func_name));
+        }
+        <span class="k">let mut</span> fields = std::collections::HashMap::new();
+        <span class="k">for</span> field <span class="k">in</span> class.fields {
+            <span class="k">let</span> value = <span class="k">match</span> eval(*field.initializer, env)? {
+                ExpressionResult::Value(value) =&gt; value,
+                ExpressionResult::Propagate(value) =&gt;
+                    <span class="k">return</span> Ok(ExpressionResult::Propagate(value)),
+            };
+            fields.insert(field.name, value);
+        }
+        <span class="k">return</span> Ok(ExpressionResult::Value(Expression::ClassInstance(
+            ClassInstance::new(func_name, fields))));
+    }
+    <span class="c">// ... funções do usuário e stdlib, como antes</span>
+}</pre>
+    <div class="stack">
+      <p>Mesma ideia da fase 2: <code>Point()</code> continua sendo um <code>FuncCall</code>. Se o nome é classe, vira instância.</p>
+      <p>O default é avaliado <strong>de novo</strong> em cada instanciação, então um default que cria outro objeto não é compartilhado:</p>
+<pre class="code sm"><span class="k">class</span> Outer: <span class="k">var</span> inner: Inner = Inner(); <span class="k">end</span>;
+<span class="k">val</span> a = Outer(); <span class="k">val</span> b = Outer();
+a.inner.v = <span class="n">5</span>;
+<span class="c">// a.inner.v == 5, b.inner.v == 1</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Campos -->
+<section class="slide" data-title="Leitura e escrita de campos">
+  <div class="head"><div class="kicker">expression_eval.rs e statement_execute.rs</div><h1>Ler empresta o mapa, escrever empresta para mudar</h1></div>
+  <div class="cols grow">
+    <div class="stack">
+      <h2><code style="background:none;padding:0">obj.campo</code></h2>
+<pre class="code xs"><span class="k">let</span> instance = <span class="k">match</span> eval_class_receiver(obj, env)? {
+    Ok(instance) =&gt; instance,
+    Err(value) =&gt; <span class="k">return</span> Ok(ExpressionResult::Propagate(value)),
+};
+<span class="k">let</span> fields = instance.fields.borrow();
+fields
+    .get(&amp;field)
+    .cloned()
+    .map(ExpressionResult::Value)
+    .ok_or_else(|| format!(
+        <span class="s">"[Runtime Error] class '{}' has no field '{}'."</span>,
+        instance.class_name, field))</pre>
+      <p class="small"><code>eval_class_receiver</code> avalia o receptor e exige uma <code>ClassInstance</code>. É compartilhado por leitura, escrita e método.</p>
+    </div>
+    <div class="stack">
+      <h2><code style="background:none;padding:0">obj.campo = valor</code></h2>
+<pre class="code xs">Statement::FieldAssignment(obj, field, exp) =&gt; {
+    <span class="k">let</span> instance = <span class="c">/* eval_class_receiver */</span>;
+    <span class="k">let</span> value = <span class="c">/* eval(*exp, &amp;new_env) */</span>;
+    <span class="k">let mut</span> fields = instance.fields.borrow_mut();
+    <span class="k">let</span> Some(slot) = fields.get_mut(&amp;field) <span class="k">else</span> {
+        <span class="k">return</span> Err(<span class="c">/* has no field */</span>);
+    };
+    *slot = value;
+    drop(fields);
+    Ok(Computation::Continue(new_env))
+}</pre>
+      <p class="small">O valor é calculado <strong>antes</strong> do <code>borrow_mut</code>, então <code>self.x = self.x + dx</code> não entra em conflito de empréstimo. Receptores aninhados como <code>a.inner.v = 5</code> funcionam porque o receptor já é o <code>Rc</code> compartilhado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Métodos -->
+<section class="slide" data-title="Chamada de método" data-steps="5" data-tracer="t2">
+  <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">eval_method_call e call_user_function</div><h2>Como <code style="background:none;padding:0">p.init(3, 4)</code> executa</h2></div>
+  <div class="tracer" id="t2" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.85fr)">
+    <div class="pane">
+      <div class="pane-title">examples/classes/point_full.rpy</div>
+<pre class="code" style="font-size:16px;line-height:1.45"><span class="k">class</span> Point:
+    <span class="k">var</span> x: <span class="t">Int</span> = <span class="n">0</span>;
+    <span class="k">var</span> y: <span class="t">Int</span> = <span class="n">0</span>;
+    <span class="seg" data-on="2"><span class="k">def</span> init(self: Point, x: <span class="t">Int</span>,
+             y: <span class="t">Int</span>) -&gt; <span class="t">Unit</span></span>:
+        <span class="seg" data-on="4">self.x = x;
+        self.y = y;</span>
+    <span class="k">end</span>;
+    <span class="k">def</span> get_x(self: Point) -&gt; <span class="t">Int</span>:
+        <span class="k">return</span> self.x;
+    <span class="k">end</span>;
+<span class="k">end</span>;
+<span class="k">val</span> p = Point();
+<span class="seg" data-on="1">p</span><span class="seg" data-on="3">.init(<span class="n">3</span>, <span class="n">4</span>)</span>;
+<span class="seg" data-on="5"><span class="k">val</span> px = p.get_x()</span>;</pre>
+    </div>
+    <div class="pane">
+      <div class="pane-title">Passos</div>
+      <div class="callstack">
+        <div class="only" data-only="0"><span class="frame top">Expression::MethodCall</span><div class="note">O parser já produz <code>MethodCall(p, "init", [3, 4])</code>.</div></div>
+        <div class="only" data-only="1"><span class="frame top">1. eval_class_receiver</span><div class="note"><code>p</code> vira a instância <code>Point</code>, com o mesmo <code>Rc</code> da variável.</div></div>
+        <div class="only" data-only="2"><span class="frame top">2. procura o método</span><div class="note">Na metadata da classe, via <code>lookup_class</code>. A aridade confere: <code>params.len() == args.len() + 1</code>, contando <code>self</code>.</div></div>
+        <div class="only" data-only="3"><span class="frame top">3. call_user_function</span><div class="note">Argumentos: <code>[instância, 3, 4]</code>. Ambiente novo, com as <strong>funções e classes globais</strong> copiadas: o corpo pode chamar funções, recursão e <code>Box()</code>.</div></div>
+        <div class="only" data-only="4"><span class="frame top">4. corpo sem return</span><div class="note">O corpo termina em <code>Computation::Continue</code>. Como <code>init</code> é <code>-&gt; Unit</code>, o resultado é <code>CVoid</code>, sem erro.</div></div>
+        <div class="only" data-only="5"><span class="frame top">5. get_x</span><div class="note"><code>return self.x</code> lê o campo que <code>init</code> escreveu. <code>px</code> vale <code>3</code> e o <code>assert</code> passa.</div></div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="pane-title">Ambiente do método</div>
+      <div class="ast" style="font-size:17px">
+<span class="ln" data-at="3"><span class="ty">funções</span>  globais</span><span class="ln" data-at="3"><span class="ty">classes</span>  Point</span><span class="ln" data-at="3"><span class="ty">self</span> ──▶ p</span><span class="ln" data-at="3"><span class="ty">x</span> = 3</span><span class="ln" data-at="3"><span class="ty">y</span> = 4</span><span class="ln" data-at="4">p { x: 3, y: 4 }</span><span class="ln" data-at="4">retorno: CVoid</span><span class="ln" data-at="5"><span class="ty">px</span> = 3</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Retorno e ambiente -->
+<section class="slide" data-title="Retorno Unit implícito">
+  <div class="head"><div class="kicker">call_user_function</div><h1>Duas mudanças em toda chamada de função</h1></div>
+  <div class="cols w-60 grow">
+<pre class="code xs"><span class="k">let mut</span> new_env = Environment::new();
+new_env.set_current_func(&amp;func_signature);
+new_env.set_global_functions(env.get_all_functions());
+<span class="add">new_env.set_global_classes(env.get_all_classes());</span>
+<span class="c">// ... liga self e parâmetros ...</span>
+<span class="k">match</span> execute(*func.body.as_ref().unwrap().clone(), &amp;new_env) {
+    <span class="c">// Methods and functions declared `-&gt; Unit` may finish without `return`.</span>
+<span class="add">    Ok(Computation::Continue(_)) <span class="k">if</span> func.kind == Type::TVoid =&gt; {</span>
+<span class="add">        Ok(ExpressionResult::Value(Expression::CVoid))</span>
+<span class="add">    }</span>
+    Ok(Computation::Continue(_)) =&gt;
+        Err(<span class="s">"Function did not return a value"</span>.to_string()),
+    Ok(Computation::Return(value, _final_env)) =&gt;
+        Ok(ExpressionResult::Value(value)),
+    <span class="c">// ... propagação de erros, break e continue fora de laço</span>
+}</pre>
+    <div class="stack">
+      <p>Funções e métodos usam o <strong>mesmo</strong> <code>call_user_function</code>. Métodos só chegam com <code>self</code> como primeiro argumento.</p>
+      <ul class="clean">
+        <li>Sem copiar as classes, <code>val b = Box();</code> dentro de um método falharia</li>
+        <li>Sem o caso <code>TVoid</code>, o <code>init</code> da proposta terminaria em erro</li>
+        <li>Funções que devolvem valor ainda precisam de <code>return</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Erros em runtime -->
+<section class="slide" data-title="Erros em tempo de execução">
+  <div class="head"><div class="kicker">INT-07</div><h1>Operação inválida vira erro, nunca pânico</h1></div>
+  <table>
+    <thead><tr><th style="width:24%">Programa</th><th>Mensagem</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">p.z</td><td class="mono">[Runtime Error] class 'Point' has no field 'z'.</td></tr>
+      <tr><td class="mono">val x = 1; x.value</td><td class="mono">[Runtime Error] only class instances have fields, found CInt(1).</td></tr>
+      <tr><td class="mono">p.nope()</td><td class="mono">[Runtime Error] class 'Point' has no method 'nope'.</td></tr>
+      <tr><td class="mono">p.get_x(1)</td><td class="mono">[Runtime Error] method 'get_x' expects 0 argument(s), found 1.</td></tr>
+      <tr><td class="mono">Point(1)</td><td class="mono">[Runtime Error] class 'Point' has no constructor with arguments.</td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:var(--sp-4)">Pelo <code>cargo run</code>, o type checker pega esses casos antes. As checagens em runtime protegem quem chama o interpretador direto, como os testes de integração.</p>
+</section>
+
+<!-- 11. CLI tipada -->
+<section class="slide dark" data-title="CLI tipada">
+  <div class="head"><div class="kicker" style="color:#FF6B78">src/main.rs</div><h1>Parse, type check, e só então executa</h1></div>
+  <div class="cols w-60 grow">
+    <div class="term" style="font-size:17px"><span class="p">$</span> cargo run -- examples/classes/point_full.rpy
+<span class="ok">(saída 0: o assert px == 3 passou)</span>
+
+<span class="p">$</span> cargo run -- examples/classes/type_errors/missing_field.rpy
+<span class="err">Erro de tipo: [Type Error] class 'Point' has no field 'z'.</span>
+
+<span class="p">$</span> cargo run -- examples/tacl/soma.rpy --tac
+<span class="err">uso: r-python [&lt;arquivo.rpy&gt; [--tac &lt;saida.tac&gt;]]</span></div>
+    <div class="stack">
+      <p>Ligar o type checker quebrou programas que já rodavam (<code>tests/fixtures/beecrowd/</code>). Três ajustes:</p>
+      <ul class="clean">
+        <li><code>_</code> pode ser redeclarado: é nome de descarte</li>
+        <li><code>==</code> e <code>!=</code> exigem o mesmo tipo ou dois numéricos: <code>"a" == 1</code> vira "cannot compare String with Int"</li>
+        <li><code>tuple_get</code> ganhou tipo: tupla não vazia e índice <code>Int</code></li>
+      </ul>
+      <p class="small">Fim do runner separado da fase 2: um programa rejeitado nunca executa.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12. Pretty printer de classes -->
+<section class="slide" data-title="Pretty printer de classes">
+  <div class="head"><div class="kicker">src/pretty_print/pretty_statements.rs</div><h1>Imprimir e ler de novo dá a mesma AST</h1></div>
+  <div class="cols grow">
+    <div class="stack">
+      <div class="pane-title">Entrada, numa linha só</div>
+<pre class="code xs" style="white-space:pre-wrap">class Point: var x: Int = 0; val tag: String = "p"; def move(self: Point, dx: Int) -&gt; Unit: self.x = self.x + dx; end; end;</pre>
+      <div class="pane-title">Saída do pretty printer</div>
+<pre class="code sm"><span class="k">class</span> Point:
+    <span class="k">var</span> x: <span class="t">Int</span> = <span class="n">0</span>;
+    <span class="k">val</span> tag: <span class="t">String</span> = <span class="s">"p"</span>;
+    <span class="k">def</span> move(self: Point, dx: <span class="t">Int</span>) -&gt; <span class="t">Unit</span>:
+        self.x = self.x + dx;
+    <span class="k">end</span>;
+<span class="k">end</span>;</pre>
+    </div>
+    <div class="stack">
+      <p>O placeholder de <code>ClassDef</code> foi trocado por <code>nest(4, ...)</code> e <code>hardline</code> dos combinadores <code>Doc</code> que o projeto já tinha.</p>
+      <div class="callout"><code>assert_round_trip</code>: parse, imprime, parse de novo, e exige <code>ast == reparsed</code>.</div>
+      <ul class="clean">
+        <li>Os três exemplos de <code>examples/classes/</code></li>
+        <li>Receptores aninhados: <code>l.a.x = 2;</code> e <code>l.a.get()</code></li>
+      </ul>
+      <p class="small">Campos vêm antes dos métodos: a AST não guarda a ordem em que eles se misturam.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13. TAC -->
+<section class="slide" data-title="O que é TAC">
+  <div class="head"><div class="kicker">Bônus</div><h1>Código de três endereços</h1></div>
+  <div class="cols grow" style="grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1fr)">
+    <div class="stack">
+      <div class="pane-title">examples/tacl/soma.rpy</div>
+<pre class="code sm"><span class="k">def</span> soma(x: <span class="t">Int</span>, y: <span class="t">Int</span>) -&gt; <span class="t">Int</span>:
+    <span class="k">return</span> x + y;
+<span class="k">end</span>;
+
+<span class="k">val</span> a = <span class="n">5</span>;
+<span class="k">val</span> b = <span class="n">10</span>;
+<span class="k">val</span> r = soma(a, b);</pre>
+    </div>
+    <div class="stack">
+      <div class="pane-title">examples/tacl/soma.tac</div>
+<pre class="code sm">soma:
+    x = @parameter0
+    y = @parameter1
+    temp1 = x + y
+    return temp1
+
+main:
+    a = 5
+    b = 10
+    param a
+    param b
+    temp2 = call soma, 2
+    r = temp2</pre>
+    </div>
+    <div class="stack">
+      <ul class="clean">
+        <li>No máximo <strong>um operador</strong> por instrução</li>
+        <li>Resultados intermediários em <code>tempN</code></li>
+        <li>Controle de fluxo vira rótulos <code>LN</code> e saltos</li>
+        <li>Parâmetros chegam em <code>@parameterN</code>; argumentos saem com <code>param</code></li>
+      </ul>
+      <p class="small">Referências: capítulo de IR do livro <em>Compilers: Principles, Techniques, and Tools</em> e o resumo de geração de TAC da disciplina.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14. IR -->
+<section class="slide" data-title="IR estruturada">
+  <div class="head"><div class="kicker">src/tacl/ir.rs</div><h1>Primeiro uma IR, depois o texto</h1></div>
+  <div class="cols w-60 grow">
+<pre class="code xs"><span class="k">pub enum</span> <span class="t">Operand</span> { Var(Name), Temp(usize), Int(i32), Real(f64), Bool(bool), Str(String) }
+
+<span class="k">pub enum</span> <span class="t">Instruction</span> {
+    Assign(Operand, Operand),
+    Binary(Operand, Operand, BinaryOp, Operand),
+    Unary(Operand, UnaryOp, Operand),
+    Label(String),
+    Goto(String),
+    If(Operand, String),
+    IfFalse(Operand, String),
+    Param(Operand),
+    Call { destination: Option&lt;Operand&gt;, function: Name, arity: usize },
+    LoadParameter { destination: Operand, index: usize },
+    Return(Option&lt;Operand&gt;),
+}
+
+<span class="k">pub struct</span> <span class="t">FunctionCode</span> { <span class="k">pub</span> name: Name, <span class="k">pub</span> body: Vec&lt;Instruction&gt; }
+<span class="k">pub struct</span> <span class="t">Program</span> { <span class="k">pub</span> functions: Vec&lt;FunctionCode&gt; }</pre>
+    <div class="stack">
+      <div class="pipeline flow" style="margin-top:0">
+        <div class="stage" style="padding:var(--sp-2)"><h3 style="font-size:22px">AST</h3><p>tipada</p></div>
+        <div class="stage focus" style="padding:var(--sp-2)"><h3 style="font-size:22px">IR</h3><p>lower.rs</p></div>
+        <div class="stage" style="padding:var(--sp-2)"><h3 style="font-size:22px">Texto</h3><p>print.rs</p></div>
+      </div>
+      <p>Gerar strings direto da AST misturaria tradução e formatação. Com a IR, cada parte é testada sozinha.</p>
+      <ul class="clean">
+        <li>Expressão devolve <code>(Operand, Vec&lt;Instruction&gt;)</code></li>
+        <li>Comando devolve <code>Vec&lt;Instruction&gt;</code></li>
+        <li>Um único alocador conta <code>tempN</code> e <code>LN</code> na ordem de leitura: saída determinística</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 15. Receitas -->
+<section class="slide" data-title="Receitas de tradução">
+  <div class="head"><div class="kicker">src/tacl/lower.rs</div><h1>Uma receita por construção</h1></div>
+  <table>
+    <thead><tr><th style="width:22%">Construção</th><th>TAC gerado</th></tr></thead>
+    <tbody>
+      <tr><td><code>x = a + b * c</code></td><td><code>temp1 = b * c</code>, <code>temp2 = a + temp1</code>, <code>x = temp2</code></td></tr>
+      <tr><td><code>not e</code></td><td><code>temp = !t</code>, sem saltos</td></tr>
+      <tr><td><code>e1 and e2</code></td><td><code>ifFalse t1 goto LF</code> antes de avaliar <code>e2</code>; os dois testes saltam para o mesmo <code>LF</code></td></tr>
+      <tr><td><code>e1 or e2</code></td><td>espelho do <code>and</code>: <code>if t1 goto LT</code></td></tr>
+      <tr><td><code>if</code> / <code>elif</code> / <code>else</code></td><td>cada ramo testa com <code>ifFalse</code> e salta para o próximo; o ramo executado salta para o fim</td></tr>
+      <tr><td><code>while</code></td><td>rótulo antes da condição (recalculada a cada volta), <code>ifFalse</code> para o fim, <code>goto</code> de volta</td></tr>
+      <tr><td><code>break</code> / <code>continue</code></td><td><code>goto</code> para o fim / início do laço mais interno</td></tr>
+      <tr><td>chamada</td><td>argumentos da esquerda para a direita, um <code>param</code> cada, <code>temp = call f, n</code>; como comando, <code>call f, n</code></td></tr>
+      <tr><td><code>def</code></td><td><code>nome:</code>, <code>x = @parameterN</code> por parâmetro, corpo; funções <code>Unit</code> terminam com <code>return</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 16. Controle de fluxo -->
+<section class="slide" data-title="Controle de fluxo">
+  <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">examples/tacl/controle.rpy e controle.tac</div><h2><code style="background:none;padding:0">while</code>, <code style="background:none;padding:0">elif</code>, <code style="background:none;padding:0">continue</code>, <code style="background:none;padding:0">break</code>, <code style="background:none;padding:0">or</code>, <code style="background:none;padding:0">and</code> e <code style="background:none;padding:0">not</code> juntos</h2></div>
+  <div class="cols grow" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) minmax(0,.9fr);gap:var(--sp-4)">
+<pre class="code xs"><span class="k">var</span> i = <span class="n">0</span>;
+<span class="k">var</span> soma = <span class="n">0</span>;
+<span class="k">while</span> i &lt; <span class="n">10</span>:
+    i = i + <span class="n">1</span>;
+    <span class="k">if</span> i == <span class="n">3</span>:
+        <span class="k">continue</span>;
+    <span class="k">elif</span> i &gt; <span class="n">8</span> <span class="k">or</span> soma &gt; <span class="n">30</span>:
+        <span class="k">break</span>;
+    <span class="k">end</span>;
+    soma = soma + i;
+<span class="k">end</span>;
+<span class="k">val</span> ok = soma &gt; <span class="n">0</span> <span class="k">and</span> <span class="k">not</span> (i == <span class="n">0</span>);</pre>
+<pre class="code xs" style="font-size:15px">main:
+    i = 0
+    soma = 0
+<span class="add">L1:</span>
+    temp1 = i &lt; 10
+    ifFalse temp1 goto L2
+    temp2 = i + 1
+    i = temp2
+    temp3 = i == 3
+    ifFalse temp3 goto L3
+<span class="add">    goto L1</span>
+    goto L4
+L3:
+    temp4 = i &gt; 8
+<span class="add">    if temp4 goto L5</span>
+    temp5 = soma &gt; 30
+    if temp5 goto L5
+    temp6 = false
+    goto L6</pre>
+<pre class="code xs" style="font-size:15px">L5:
+    temp6 = true
+L6:
+    ifFalse temp6 goto L4
+<span class="add">    goto L2</span>
+L4:
+    temp7 = soma + i
+    soma = temp7
+    goto L1
+<span class="add">L2:</span>
+    temp8 = soma &gt; 0
+    ifFalse temp8 goto L7
+    temp9 = i == 0
+    temp10 = !temp9
+    ifFalse temp10 goto L7
+    temp11 = true
+    goto L8
+L7:
+    temp11 = false
+L8:
+    ok = temp11</pre>
+  </div>
+  <p class="small" style="margin-top:var(--sp-2)">Destacados: início do laço, <code>continue</code>, o salto curto do <code>or</code>, <code>break</code> e o fim do laço.</p>
+</section>
+
+<!-- 17. Pretty printer TAC -->
+<section class="slide" data-title="Pretty printer de TAC">
+  <div class="head"><div class="kicker">src/tacl/print.rs</div><h1>O mesmo <code style="background:none;padding:0;font-size:.9em">Doc</code> do pretty printer de RPython</h1></div>
+  <div class="cols w-60 grow">
+    <div class="stack">
+<pre class="code xs"><span class="k">impl</span> <span class="t">ToDoc</span> <span class="k">for</span> <span class="t">Program</span> {
+    <span class="k">fn</span> to_doc(&amp;self) -&gt; Rc&lt;Doc&gt; {
+        self.functions.iter()
+            .map(|f| {
+                f.body.iter().fold(text(format!(<span class="s">"{}:"</span>, f.name)), |acc, i| {
+                    <span class="k">let</span> line = <span class="k">match</span> i {
+                        Instruction::Label(_) =&gt; concat(hardline(), text(i.to_string())),
+                        _ =&gt; nest(<span class="n">4</span>, concat(hardline(), text(i.to_string()))),
+                    };
+                    concat(acc, line)
+                })
+            })
+            .reduce(|acc, block| concat(acc, concat(hardline(), concat(hardline(), block))))
+            .unwrap_or_else(nil)
+    }
+}</pre>
+      <div class="term" style="font-size:17px"><span class="p">$</span> cargo run -- examples/tacl/soma.rpy --tac soma.tac
+<span class="ok">imprime o TAC e salva em soma.tac</span></div>
+    </div>
+    <div class="stack">
+      <ul class="clean">
+        <li>Rótulos na coluna 0, instruções com 4 espaços</li>
+        <li>Blocos separados por uma linha em branco; funções primeiro, <code>main</code> por último</li>
+        <li>Sem <code>group</code>: o layout não depende da largura da página, então os arquivos golden são estáveis</li>
+      </ul>
+      <p>Pipeline do <code>--tac</code>: parse, type check, <code>lower_program</code>, <code>print_program</code>, <code>fs::write</code>.</p>
+      <p class="small">Falha de parse, tipo, tradução ou escrita termina com código 1; uso inválido, com código 2.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 18. Subconjunto -->
+<section class="slide" data-title="Subconjunto suportado">
+  <div class="head"><div class="kicker">Decisão B1-03</div><h1>O que vira TAC, e o que é recusado com erro explícito</h1></div>
+  <div class="cols grow">
+    <div class="stack">
+      <h2>Suportado</h2>
+      <ul class="clean">
+        <li>Literais <code>Int</code>, <code>Real</code>, <code>Bool</code> e <code>String</code>, variáveis, <code>val</code>/<code>var</code>, atribuição</li>
+        <li>Operadores aritméticos e relacionais, <code>and</code>, <code>or</code>, <code>not</code></li>
+        <li><code>if</code>, <code>elif</code>, <code>else</code>, <code>while</code>, <code>break</code>, <code>continue</code></li>
+        <li>Funções, chamadas (inclusive da stdlib) e <code>return</code></li>
+      </ul>
+    </div>
+    <div class="stack">
+      <h2>Fora do contrato</h2>
+      <ul class="clean">
+        <li>Classes e acesso a membros</li>
+        <li>Listas, tuplas e <code>for</code> (itera coleções)</li>
+        <li>ADTs, <code>Result</code>/<code>Maybe</code> e lambdas</li>
+        <li>Testes, asserts e meta statements</li>
+      </ul>
+      <div class="term" style="font-size:16px"><span class="p">$</span> cargo run -- examples/classes/point_full.rpy --tac x.tac
+<span class="err">[TAC Error] unsupported construct: ClassDef</span></div>
+      <p class="small">Layout de objetos e despacho de métodos não fazem parte do TAC visto na disciplina.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 19. Testes -->
+<section class="slide" data-title="Testes">
+  <div class="head" style="margin-bottom:var(--sp-4)"><div class="kicker">cargo test --all-targets --all-features</div><h1>Cada comportamento novo tem um teste</h1></div>
+  <div class="cols w-40 grow">
+    <div class="stack">
+      <div><div class="big-num">42</div><div class="num-label">testes novos nesta fase</div></div>
+      <div><div class="big-num" style="color:var(--ink)">736</div><div class="num-label">testes na suíte inteira, todos passando</div></div>
+    </div>
+    <table>
+      <thead><tr><th>Arquivo</th><th>O que verifica</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">class_runtime_values (3)</td><td>clones compartilham campos, identidade distinta, <code>Debug</code> finito</td></tr>
+        <tr><td class="mono">class_interpreter_fields (6)</td><td>defaults, instâncias frescas, aliasing, campos aninhados, erros</td></tr>
+        <tr><td class="mono">class_interpreter_methods (8)</td><td>identidade de instâncias, <code>Unit</code> sem <code>return</code>, <code>self</code>, aliases, recursão, visibilidade global, receptores aninhados</td></tr>
+        <tr><td class="mono">cli_tests (8)</td><td><code>point_full</code> roda, programa mal tipado nunca executa, <code>--tac</code> salva o arquivo</td></tr>
+        <tr><td class="mono">pretty_print (4 novos)</td><td>formatação de classe, comandos compostos e round trip</td></tr>
+        <tr><td class="mono">tac_lowering (13)</td><td>uma receita por teste, rótulos frescos, nomes reservados, construções recusadas, golden files</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 20. PRs -->
+<section class="slide" data-title="Divisão dos PRs">
+  <div class="head"><div class="kicker">Rastreabilidade</div><h1>Sete PRs pequenos, empilhados em ordem</h1></div>
+  <div class="prs" style="grid-template-columns:repeat(4,1fr)">
+    <div class="pr">
+      <div class="id">PR #14</div>
+      <h3>Valores de runtime</h3>
+      <ul class="clean"><li><code>ClassInstance</code></li><li>Identidade e <code>Debug</code></li></ul>
+    </div>
+    <div class="pr">
+      <div class="id">PR #15</div>
+      <h3>Construção e campos</h3>
+      <ul class="clean"><li><code>Point()</code> e defaults</li><li>Leitura e escrita</li></ul>
+    </div>
+    <div class="pr">
+      <div class="id">PR #16</div>
+      <h3>Métodos</h3>
+      <ul class="clean"><li><code>self</code> e <code>Unit</code></li><li>Funções e classes globais</li></ul>
+    </div>
+    <div class="pr">
+      <div class="id">PR #17</div>
+      <h3>CLI tipada e pretty printer</h3>
+      <ul class="clean"><li>Type check antes de executar</li><li>Classes impressas</li></ul>
+    </div>
+    <div class="pr">
+      <div class="id">PR #18</div>
+      <h3>Núcleo do TAC</h3>
+      <ul class="clean"><li>IR e alocador</li><li>Expressões e controle</li></ul>
+    </div>
+    <div class="pr">
+      <div class="id">PR #19</div>
+      <h3>Funções, printer e arquivo</h3>
+      <ul class="clean"><li><code>param</code> e <code>call</code></li><li><code>--tac</code> e golden</li></ul>
+    </div>
+    <div class="pr muted">
+      <div class="id">PR #20</div>
+      <h3>Documentação</h3>
+      <ul class="clean"><li>README e guias</li><li>Estes slides</li></ul>
+    </div>
+  </div>
+  <p class="small" style="margin-top:var(--sp-4)">Detalhes em docs/TACL_GUIDE.md e docs/sdd/part-3-interpreter-tacl/.</p>
+</section>
+
+<!-- 21. Encerramento -->
+<section class="slide inverse" data-title="Encerramento">
+  <div class="head"><div class="kicker">Fim da fase 3</div><h1>Classes, do texto à execução</h1></div>
+  <div class="pipeline flow" style="margin-top:var(--sp-4)">
+    <div class="stage" style="color:var(--ink)"><h3>Parser</h3><p>Fase 1</p></div>
+    <div class="stage" style="color:var(--ink)"><h3>Type checker</h3><p>Fase 2</p></div>
+    <div class="stage" style="color:var(--ink)"><h3>Interpretador</h3><p>Fase 3</p></div>
+    <div class="stage" style="color:var(--ink)"><h3>TAC</h3><p>Bônus</p></div>
+  </div>
+  <div class="cols" style="margin-top:var(--sp-8)">
+    <p class="lead">O programa da proposta agora é checado e executado pelo <code>cargo run</code>, sem runner separado.</p>
+    <ul class="clean">
+      <li>Fora do escopo: herança, visibilidade, construtor com argumentos</li>
+      <li>TAC sem classes, listas e otimização</li>
+    </ul>
+  </div>
+</section>
+
+<nav class="chrome" aria-label="Navegação">
+  <span class="where" id="where"></span>
+  <span class="steps-dots" id="dots" aria-hidden="true"></span>
+  <span class="count" id="count"></span>
+  <button id="prev" aria-label="Slide anterior">&#8249;</button>
+  <button id="next" aria-label="Próximo slide">&#8250;</button>
+  <button id="fs" aria-label="Tela cheia">&#x26F6;</button>
+</nav>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+</main>
+</div>
+
+<script>
+(() => {
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.slide')];
+  const $ = id => document.getElementById(id);
+  let i = 0, step = 0;
+
+  const fit = () => deck.style.setProperty('--scale', Math.min(innerWidth / 1600, innerHeight / 900));
+  addEventListener('resize', fit); fit();
+
+  const stepsOf = s => +(s.dataset.steps || 0);
+
+  function paint() {
+    slides.forEach((s, k) => {
+      s.classList.toggle('active', k === i);
+      s.classList.toggle('past', k < i);
+    });
+    const s = slides[i];
+    s.querySelectorAll('[data-at]').forEach(el => {
+      const at = +el.dataset.at;
+      el.classList.toggle('shown', step >= at);
+      el.classList.toggle('fresh', step === at && step > 0);
+    });
+    s.querySelectorAll('[data-only]').forEach(el => el.classList.toggle('on', +el.dataset.only === step));
+    s.querySelectorAll('.seg').forEach(el => {
+      const on = +el.dataset.on;
+      el.classList.toggle('now', on === step);
+      el.classList.toggle('done', on < step);
+    });
+    s.querySelectorAll('[data-focus]').forEach(el => el.classList.toggle('focus', step >= +el.dataset.focus));
+    s.querySelectorAll('[data-dim]').forEach(el => el.classList.toggle('dim', step >= +el.dataset.dim));
+
+    deck.classList.toggle('on-color', s.classList.contains('inverse') || s.classList.contains('dark'));
+    $('where').textContent = s.dataset.title || '';
+    $('count').textContent = `${i + 1} / ${slides.length}`;
+    $('bar').style.width = `${((i + (stepsOf(s) ? step / (stepsOf(s) + 1) : 0)) / (slides.length - 1)) * 100}%`;
+    const n = stepsOf(s);
+    $('dots').innerHTML = n ? Array.from({length: n + 1}, (_, k) => `<b class="${k <= step ? 'on' : ''}"></b>`).join('') : '';
+    try { history.replaceState(null, '', `#${i + 1}` + (step ? `.${step}` : '')); } catch (e) {}
+  }
+
+  function go(to, toStep = 0) {
+    i = Math.max(0, Math.min(slides.length - 1, to));
+    step = Math.max(0, Math.min(stepsOf(slides[i]), toStep));
+    paint();
+  }
+  const next = () => step < stepsOf(slides[i]) ? (step++, paint()) : (i < slides.length - 1 && go(i + 1));
+  const prev = () => step > 0 ? (step--, paint()) : (i > 0 && go(i - 1, stepsOf(slides[i - 1])));
+
+  function toggleFs() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
+
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': case 'ArrowDown': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'ArrowUp': e.preventDefault(); prev(); break;
+      case 'Home': go(0); break;
+      case 'End': go(slides.length - 1); break;
+      case 'f': case 'F': toggleFs(); break;
+    }
+  });
+  $('next').onclick = next; $('prev').onclick = prev; $('fs').onclick = toggleFs;
+  document.addEventListener('fullscreenchange', () => $('fs').setAttribute('aria-label', document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'));
+
+  // clique na metade direita avança, esquerda volta (útil com apresentador remoto)
+  deck.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    const r = deck.getBoundingClientRect();
+    (e.clientX - r.left > r.width / 2 ? next : prev)();
+  });
+
+  const m = location.hash.match(/^#(\d+)(?:\.(\d+))?$/);
+  go(m ? +m[1] - 1 : 0, m && m[2] ? +m[2] : 0);
+})();
+</script>
+</body>
+</html>

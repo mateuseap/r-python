@@ -2,8 +2,8 @@
 
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: IMPLEMENT
-CURRENT TASK: P3-08 pending; #19 ready to open.
-CURRENT BRANCH: feature/tac-output
+CURRENT TASK: REL-01 pending; #20 ready to open.
+CURRENT BRANCH: docs/part-3-delivery
 BASE BRANCH: develop
 
 COMPLETED:
@@ -24,13 +24,14 @@ COMPLETED:
 - P3-04 and P3-05 implemented on #16 branch: method calls bind `self`, implicit `Unit` return, call environments see global functions and classes, recursion, nested receivers, and `examples/classes/point_full.rpy` type checks and runs (open PR #16).
 - P3-06 and P3-07 implemented on #17 branch: CLI rejects unparsed input and type errors before execution; type checker accepts `_` redeclaration, same-type `==`/`!=`, and `tuple_get` so existing beecrowd programs still run; classes and `def` signatures pretty print as parseable source; `pp-flatten-cache` no longer reuses stale entries (open PR #17).
 - B1-03 and B2-01 to B2-03 implemented on #18 branch: `src/tacl/` IR, deterministic temps/labels, expressions, short circuit, `if`/`elif`/`else`, `while`, `break`/`continue`, explicit unsupported-construct errors (open PR #18).
-- B2-04 to B2-09 implemented on #19 branch: functions, `@parameterN`, `param`/`call`, `return`, TAC pretty printer on the project `Doc` combinators, `--tac <file>` CLI, golden examples in `examples/tacl/`, and `docs/TACL_GUIDE.md`. B2-10 final review runs with #20.
+- B2-04 to B2-09 implemented on #19 branch: functions, `@parameterN`, `param`/`call`, `return`, TAC pretty printer on the project `Doc` combinators, `--tac <file>` CLI, golden examples in `examples/tacl/`, and `docs/TACL_GUIDE.md`. B2-10 final review runs with #20 (open PR #19).
+- P3-08 to P3-13 and B2-10 done on #20 branch: independent review of #14 to #19 found 5 issues; fixed equality typing and instance identity at runtime, reserved TAC names (`tempN`, `LN`, function `main`), printer `end;` and `if x:` spacing; `tuple_get` out-of-range documented as limitation. README, `docs/INTERPRETER_GUIDE.md`, `docs/presentation/interpreter-tacl.html` (21 slides), status notes in earlier guides, CI on `develop` with current actions.
 
 IN PROGRESS:
-- #19 delivery.
+- #20 delivery.
 
 REMAINING:
-- B2-10 and P3-08 to P3-13 (#20), release (#21), homelab showcase.
+- Release PR #21 (open only), homelab `compilers.lab.mateuseap.com` showcase.
 - B1-03 and B2-01 through B2-10.
 - REL-01 through REL-03.
 
@@ -43,7 +44,7 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (732 passed with all features)
+- `cargo test --all-targets --all-features` (736 passed with all features)
 - `cargo test --test class_runtime_values_tests` (3 passed)
 - `cargo test --test class_interpreter_fields_tests` (6 passed)
 - `cargo test --test class_interpreter_methods_tests` (7 passed)
@@ -82,7 +83,7 @@ BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: #14 to #18 open; #19 pending creation
+PR TO DEVELOP: #14 to #19 open; #20 pending creation
 DEVELOP MERGE STATUS: PRs #6-#13 merged; #14 open and not merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
@@ -90,4 +91,4 @@ DEPLOYMENT STATE: final homelab showcase pending after release
 LIVE VERIFICATION STATE: `compilers.lab.mateuseap.com` not deployed
 BRANCH CLEANUP STATUS: merged branches #6-#13 deleted; active branches are `main`, `develop`, and open PR branches
 
-EXACT NEXT ACTION: open #19 stacked on #18, then branch #20 `docs/part-3-delivery` for README, phase 3 guide, presentation, CI on `develop`, and final review.
+EXACT NEXT ACTION: open #20 stacked on #19; prepare homelab showcase PRs (add `compilers`, then remove `fj`); open release PR #21 only after the user merges #14 to #20 into `develop`. Never merge without explicit user command.

@@ -20,12 +20,14 @@ RPython is a statically typed, interpreted language with Python-inspired syntax.
 6. [Standard Library (Metabuiltins)](#standard-library-metabuiltins)
 7. [Error Handling](#error-handling)
 8. [Algebraic Data Types](#algebraic-data-types)
-9. [Test Blocks](#test-blocks)
-10. [Project Architecture](#project-architecture)
-11. [Build & Test](#build--test)
-12. [Running Programs](#running-programs)
-13. [Current Limitations](#current-limitations)
-14. [Contributing](#contributing)
+9. [Classes](#classes)
+10. [Test Blocks](#test-blocks)
+11. [Project Architecture](#project-architecture)
+12. [Build & Test](#build--test)
+13. [Running Programs](#running-programs)
+14. [Three-Address Code (TAC)](#three-address-code-tac)
+15. [Current Limitations](#current-limitations)
+16. [Contributing](#contributing)
 
 ---
 
@@ -262,6 +264,40 @@ val r = Rectangle(3, 4);
 
 ---
 
+## Classes
+
+Classes group fields (with default values) and methods. Every method takes `self` as its first parameter.
+
+```text
+class Point:
+    var x: Int = 0;
+    var y: Int = 0;
+
+    def init(self: Point, x: Int, y: Int) -> Unit:
+        self.x = x;
+        self.y = y;
+    end;
+
+    def get_x(self: Point) -> Int:
+        return self.x;
+    end;
+end;
+
+val p = Point();
+p.init(3, 4);
+val px = p.get_x();
+```
+
+- `Point()` creates a fresh instance; each field starts from its declared default.
+- Instances are references: `val q = p;` makes `q` an alias, so `q.x = 9;` is visible through `p`.
+- Methods returning `Unit` may finish without `return`.
+- Field defaults and method bodies can instantiate other classes, call global functions, and recurse through `self`.
+- The type checker rejects unknown fields and methods, wrong argument types, and assignment to `val` fields.
+
+Guides: [`docs/IMPLEMENTATION_GUIDE.md`](docs/IMPLEMENTATION_GUIDE.md) (parser), [`docs/TYPE_CHECKER_GUIDE.md`](docs/TYPE_CHECKER_GUIDE.md) (type checker), [`docs/INTERPRETER_GUIDE.md`](docs/INTERPRETER_GUIDE.md) (interpreter and TAC). Slides live in [`docs/presentation/`](docs/presentation/).
+
+---
+
 ## Test Blocks
 
 Inline test definitions allow embedding unit tests directly in source files.
@@ -295,8 +331,9 @@ src/
 ├── interpreter/     # Tree-walking interpreter and test runner
 ├── stdlib/          # Metabuiltins table and implementations
 ├── pretty_print/    # AST → readable source formatter
-├── environment/     # Scoped symbol tables (variables, functions, types)
-└── main.rs          # Entry point (currently test-driven)
+├── environment/     # Scoped symbol tables (variables, functions, types, classes)
+├── tacl/            # Three-address code IR, lowering, and printer
+└── main.rs          # CLI: parse, type check, then run or emit TAC
 ```
 
 ### Key Modules
@@ -309,6 +346,7 @@ src/
 - **`interpreter/expression_eval.rs`** — Evaluates expressions; dispatches metabuiltin calls.
 - **`stdlib/standard_library.rs`** — Implements the metabuiltins table and its built-in functions.
 - **`pretty_print/`** — AST-to-source formatter (see below).
+- **`tacl/`**: lowers a type-checked program to three-address code and prints it (see [Three-Address Code](#three-address-code-tac)).
 
 ### Pretty Printer
 
@@ -354,14 +392,14 @@ cd r-python
 # Build the project
 cargo build
 
-# Run all tests
-cargo test
+# Run all tests (the same command CI runs)
+cargo test --all-targets --all-features
 
 # Run tests with output (useful for debugging)
 cargo test -- --nocapture
 ```
 
-The test suite currently includes 270+ unit tests covering the parser, type checker, interpreter, and standard library.
+The test suite has 730+ tests covering the parser, type checker, interpreter, classes, pretty printer, CLI, TAC generation, standard library, and beecrowd problems.
 
 ---
 
@@ -378,7 +416,37 @@ cargo build --release
 ./target/release/r-python path/to/program.rpy
 ```
 
+Every program is type checked before it runs: parse errors, type errors, and unparsed trailing input exit with status 1 and nothing executes.
+
 The interpreter reads from stdin and writes to stdout, making it suitable for automated judging systems like beecrowd.
+
+---
+
+## Three-Address Code (TAC)
+
+The `--tac` flag translates a program to three-address code instead of running it, prints the formatted TAC, and saves it to a file:
+
+```bash
+cargo run -- examples/tacl/soma.rpy --tac soma.tac
+```
+
+```text
+soma:
+    x = @parameter0
+    y = @parameter1
+    temp1 = x + y
+    return temp1
+
+main:
+    a = 5
+    b = 10
+    param a
+    param b
+    temp2 = call soma, 2
+    r = temp2
+```
+
+Supported: literals, variables, declarations, assignment, arithmetic and relational operators, `and`/`or` (short circuit), `not`, `if`/`elif`/`else`, `while`, `break`, `continue`, functions, calls, and `return`. Lists, tuples, `for`, ADTs, `Result`/`Maybe`, lambdas, and classes are rejected with `[TAC Error] unsupported construct: <Variant>`. See [`docs/TACL_GUIDE.md`](docs/TACL_GUIDE.md) and the golden examples in [`examples/tacl/`](examples/tacl/).
 
 ---
 
@@ -393,10 +461,11 @@ The interpreter reads from stdin and writes to stdout, making it suitable for au
 7. **Maybe/Result constructors:** supported as expression syntax, but values cannot be destructured without pattern matching.
 8. **Small standard library:** only a small set of metabuiltins is available (basic I/O, conversions, simple string/list helpers); there are no rich libraries for math, dates/times, networking, etc.
 9. **No exceptions:** there is no `try`/`catch` mechanism or exception hierarchy; errors are represented via `Maybe`/`Result` types or abort execution with an error message.
-10. **No objects or methods:** there are no classes, interfaces, or method calls; programs are written with functions, lists/tuples, and algebraic data types.
+10. **Minimal classes:** no constructors with arguments, inheritance, interfaces, or visibility modifiers; fields start from their declared defaults. Classes are interpreted but not lowered to TAC.
 11. **No concurrency or async:** the language has no built-in support for threads, async/await, or parallel execution.
 12. **Interpreter-only, unoptimized:** execution is performed by a tree-walking interpreter without bytecode/JIT or optimization passes, so performance is below production-grade VMs/compilers.
-13. **Minimal tooling:** beyond the CLI and internal pretty printer, there is no dedicated debugger, formatter binary, or IDE integration yet.
+13. **Minimal tooling:** beyond the CLI, the internal pretty printer, and TAC output, there is no dedicated debugger, formatter binary, or IDE integration yet.
+14. **TAC is a teaching IR:** it covers the subset above and is not optimized or executed.
 
 ---
 
