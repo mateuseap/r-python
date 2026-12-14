@@ -57,3 +57,38 @@ Pipeline:
 Do not lower directly to strings. Structured IR makes labels, temporaries, validation, printing, and future optimization testable independently.
 
 Use existing pretty-printer combinators where they improve layout. TACL mostly needs deterministic line-oriented output, so avoid width-dependent layouts that could change golden files.
+
+### Core TAC IR
+
+Minimum instruction model derived from course references:
+
+```rust
+enum Instruction {
+    Assign(Place, Operand),
+    Binary(Place, Operand, BinaryOp, Operand),
+    Unary(Place, UnaryOp, Operand),
+    Label(Label),
+    Goto(Label),
+    If(Operand, Label),
+    IfFalse(Operand, Label),
+    Param(Operand),
+    Call { destination: Option<Place>, function: Name, arity: usize },
+    LoadParameter { destination: Place, index: usize },
+    Return(Option<Operand>),
+}
+```
+
+`lower_expr` returns `(Operand, Vec<Instruction>)`. Statement lowering returns `Vec<Instruction>`. A single allocator owns monotonic `tempN` and `LN` counters for deterministic output.
+
+### Core lowering recipes
+
+- Binary expression: lower left, lower right, emit `tempN = left op right`.
+- Assignment/declaration: lower expression, emit `name = result`.
+- `if`: lower condition, `ifFalse condition goto Lelse`, then branch, `goto Lend`, labels.
+- `while`: emit loop label before condition instructions so condition is recalculated each iteration.
+- `&&`: branch to shared false label before lowering right-hand side.
+- `||`: branch to shared true label before lowering right-hand side.
+- Function call: lower arguments left-to-right, emit one `param` each, then `call name, arity` with optional result temporary.
+- Function definition: named label, formal loads from `@parameterN`, lowered body, explicit return.
+
+Direct conditional lowering may later avoid materializing booleans, but first implementation favors the reference recipes and correctness.
