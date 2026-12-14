@@ -125,7 +125,7 @@ Abra o PR #20. Ele mostra problemas encontrados por revisão adversarial e por q
 | #19 | Funções, printer e arquivo TAC | `call`, `function`, `ToDoc for Program`, `--tac` | goldens em `examples/tacl/` |
 | #20 | Revisão adversarial e material final | retorno obrigatório, overload TAC, round trip do printer | 742 execuções verdes |
 
-A pilha #14 a #20 está aberta e cada PR depende do anterior. O release antigo #21 foi fechado porque `develop` ainda não contém essa pilha. Um novo release só deve ser aberto depois dos merges.
+A pilha #14 a #20 foi mergeada em ordem na `develop`, cada PR sobre o anterior. O release #22 levou tudo para a `main`. O release antigo #21 foi fechado antes porque a `develop` ainda não tinha a pilha, e o diff não batia com a descrição.
 
 ---
 
@@ -819,7 +819,7 @@ Não diga:
 - "clonar a instância clona todos os campos";
 - "o pretty printer é só concatenação de strings";
 - "classes têm construtores com argumentos";
-- "o release #21 está pronto".
+- "o release #21 entregou a fase 3" (ele foi fechado; a entrega foi o #22).
 
 Diga:
 
@@ -829,7 +829,7 @@ Diga:
 - `Point()` é resolvido semanticamente;
 - clones compartilham o mapa por `Rc`;
 - o printer transforma IR estruturada em `Doc` e depois em texto;
-- o release será aberto quando #14 a #20 chegarem à `develop`.
+- a fase 3 chegou à `main` pelo release #22, depois do merge de #14 a #20 na `develop`.
 
 ---
 
