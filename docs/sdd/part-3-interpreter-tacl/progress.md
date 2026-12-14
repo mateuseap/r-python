@@ -3,7 +3,7 @@
 CURRENT OBJECTIVE: Finish project part 3 (class interpreter), then deliver TACL generation and file pretty printing as bonus.
 CURRENT PHASE: PLAN
 CURRENT TASK: P3-01 pending; B1-03 defining RPython-specific TACL scope.
-CURRENT BRANCH: docs/tacl-reference-contract
+CURRENT BRANCH: docs/part-3-gap-audit
 BASE BRANCH: develop
 
 COMPLETED:
@@ -15,14 +15,16 @@ COMPLETED:
 - B1-01 completed from Dragon Book IR/TAC material and `10-tac-essencial.md`.
 - B1-02 completed for core expressions, short-circuit booleans, branches, loops, functions, calls, and returns.
 - Roadmap documentation delivered through PR #10.
+- TAC contract delivered through PR #11.
+- Gap audit completed against `PROPOSTA_CLASSES.md`, parser/type-checker guides, both presentations, README, examples, CI, and current runtime.
 
 IN PROGRESS:
 - B1-03: define behavior for RPython-specific constructs and classes.
 
 REMAINING:
-- P3-01 through P3-08.
+- P3-01 through P3-13.
 - B1-03 and B2-01 through B2-10.
-- Release accumulated `develop` work to `main` when part 3 release boundary is chosen.
+- REL-01 through REL-03.
 
 FILES CHANGED:
 - docs/sdd/part-3-interpreter-tacl/requirements.md
@@ -46,22 +48,28 @@ DECISIONS MADE:
 - Follow course TAC spelling: `tempN`, `LN`, `goto`, `if`, `ifFalse`, `param`, `call name, arity`, `@parameterN`, and `return`.
 - Preserve short-circuit semantics by control flow, not eager boolean operators.
 - Start with confirmed core subset; reject unsupported RPython constructs explicitly.
+- Integrate static type checking into normal execution CLI before interpreting classes.
+- Accept implicit completion for `Unit` methods because existing proposal example `init` has no explicit return.
+- Treat phase 3 guide, presentation, README corrections, `develop` CI, release, and branch cleanup as completion work, not optional polish.
 
 OPEN RISKS:
 - Lists, tuples, ADTs, error propagation, tests, metabuiltins, and classes have no supplied TAC lowering contract.
 - Runtime values remain represented in `Expression`, following current architecture and proposal, but this couples AST and runtime.
+- Existing function-call runtime copies global functions but not classes, so method/class visibility needs deliberate propagation.
+- Existing function execution treats body completion without `return` as an error, conflicting with `Unit` methods in examples.
+- README still states that objects and methods do not exist and reports stale test counts.
 - Current GitHub Actions workflow only targets `main`, so PRs into `develop` have no hosted CI checks.
 
 BLOCKERS:
 - None for core TAC generation.
 - Class and advanced RPython lowering wait for B1-03 scope decision, but do not block core subset implementation.
 
-PR TO DEVELOP: not opened for reference update
-DEVELOP MERGE STATUS: PRs #6-#10 merged
+PR TO DEVELOP: not opened for gap audit
+DEVELOP MERGE STATUS: PRs #6-#11 merged
 RELEASE PR: not opened
 MAIN RELEASE STATUS: parser phase only
 DEPLOYMENT STATE: not applicable, academic compiler repository
 LIVE VERIFICATION STATE: not applicable
 BRANCH CLEANUP STATUS: old merged remote branches still exist
 
-EXACT NEXT ACTION: deliver TAC reference update, then implement P3-01 and B2-01 on separate feature branches; keep unsupported RPython constructs as explicit lowering errors pending B1-03.
+EXACT NEXT ACTION: deliver gap audit, then implement P3-01 and B2-01 on separate feature branches; preserve explicit lowering errors pending B1-03 and do not mark part 3 complete before P3-13 and REL-03.
