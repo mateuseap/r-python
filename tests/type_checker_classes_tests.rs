@@ -469,6 +469,11 @@ fn type_error_examples_fail_with_expected_messages() {
             "wrong_argument.rpy",
             "argument 1 of method 'add' expects Int, found String",
         ),
+        (
+            "missing_return.rpy",
+            "function 'sinal' may finish without returning Int",
+        ),
+        ("method_without_receiver.rpy", "name: \"get\""),
     ];
     for (file, needle) in cases {
         let src = std::fs::read_to_string(format!("examples/classes/type_errors/{file}"))

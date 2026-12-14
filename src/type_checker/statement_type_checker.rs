@@ -31,7 +31,6 @@ pub fn check_stmt(
         Statement::For(var, expr, stmt) => check_for_stmt(var, expr, stmt, env),
         Statement::FuncDef(function) => check_func_def_stmt(function, env),
         Statement::TypeDeclaration(name, cons) => check_adt_declarations_stmt(name, cons, env),
-        // Classes are parsed only; type checking them is future work.
         Statement::FieldAssignment(obj, field, exp) => {
             check_field_assignment_stmt(*obj, field, *exp, env)
         }

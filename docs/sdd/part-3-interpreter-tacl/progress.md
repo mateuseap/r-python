@@ -44,7 +44,7 @@ FILES CHANGED:
 TESTS PASSED:
 - `cargo fmt --all -- --check`
 - `cargo check --all-targets` (2 existing unused-dependency warnings)
-- `cargo test --all-targets --all-features` (742 test executions passed with all features)
+- `cargo test --all-targets --all-features` (743 test executions passed with all features)
 - `cargo test --test class_runtime_values_tests` (3 passed)
 - `cargo test --test class_interpreter_fields_tests` (6 passed)
 - `cargo test --test class_interpreter_methods_tests` (7 passed)
@@ -93,4 +93,5 @@ BRANCH CLEANUP STATUS: every merged topic branch and `release/class-interpreter-
 
 CLOSED RELEASE PR: #21 closed as premature because `develop` did not yet contain #14 to #20; replaced by #22
 HOMELAB: mateuseap/homelab#346/#347 published `compilers.lab.mateuseap.com`; #348/#349 moved it to Halora, added the study guide page (`/guia.html`, rendered from `docs/PRESENTATION_STUDY_GUIDE.md`) and pinned `RP_SHA` to `main` ee57451. homelab-landing #47/#48 list the showcase and Rabisco; the portfolio lists Rabisco (#100/#101).
+FOLLOW-UP: branch `docs/technical-guide-and-demo-script` rewrites `docs/PRESENTATION_STUDY_GUIDE.md` as technical documentation plus presentation script (phases 1 to 3 and bonus), fixes builtin arguments being evaluated twice, and adds `examples/classes/runtime_demo.rpy` plus two type error examples (743 test executions).
 EXACT NEXT ACTION: none. If the guide or decks change, merge to `main`, then bump `RP_SHA` in homelab `apps/compilers-showcase/deployment.yaml`.
