@@ -145,7 +145,7 @@ impl Expression {
                     ),
                 )
             }
-            // ponytail: runtime values are not source syntax; C7 will define user-facing formatting.
+            // Runtime-only value with no source syntax; printed as a readable placeholder.
             Expression::ClassInstance(instance) => {
                 text(format!("<{} instance>", instance.class_name))
             }

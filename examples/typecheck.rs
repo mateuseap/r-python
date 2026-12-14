@@ -2,8 +2,8 @@
 //!
 //! Usage: cargo run --example typecheck -- <file.rpy>
 //!
-//! The interpreter does not execute classes yet, so this runner shows what the
-//! type checker accepts or rejects for a program that uses them.
+//! `cargo run -- <file.rpy>` runs this same check before executing a program;
+//! this runner only reports the verdict.
 
 use r_python::environment::environment::Environment;
 use r_python::ir::ast::Type;

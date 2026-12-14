@@ -164,7 +164,8 @@ fn check_var_declaration_stmt(
     }
     let exp_type = check_expr(*exp, &new_env)?;
 
-    if var_type.is_none() {
+    // `_` is a discard name and may be declared repeatedly.
+    if var_type.is_none() || name == "_" {
         new_env.map_variable(name.clone(), true, exp_type);
         Ok(new_env)
     } else {
@@ -190,7 +191,8 @@ fn check_val_declaration_stmt(
     }
     let exp_type = check_expr(*exp, &new_env)?;
 
-    if var_type.is_none() {
+    // `_` is a discard name and may be declared repeatedly.
+    if var_type.is_none() || name == "_" {
         new_env.map_variable(name.clone(), false, exp_type);
         Ok(new_env)
     } else {

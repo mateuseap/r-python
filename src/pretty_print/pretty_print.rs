@@ -15,7 +15,8 @@ thread_local! {
 }
 #[cfg(feature = "pp-flatten-cache")]
 thread_local! {
-    static FLATTEN_CACHE: RefCell<HashMap<usize, Rc<Doc>>> = RefCell::new(HashMap::new());
+    // Keeps the source doc alive so its address cannot be reused by another doc.
+    static FLATTEN_CACHE: RefCell<HashMap<usize, (Rc<Doc>, Rc<Doc>)>> = RefCell::new(HashMap::new());
 }
 
 /// Representa a estrutura abstrata de um documento formatável.
@@ -351,12 +352,14 @@ fn flatten(doc: &Rc<Doc>) -> Rc<Doc> {
     #[cfg(feature = "pp-flatten-cache")]
     {
         let key = Rc::as_ptr(doc) as usize;
-        if let Some(cached) = FLATTEN_CACHE.with(|m| m.borrow().get(&key).cloned()) {
+        if let Some(cached) =
+            FLATTEN_CACHE.with(|m| m.borrow().get(&key).map(|(_, flat)| flat.clone()))
+        {
             return cached;
         }
         let produced = _flatten_no_cache(doc);
         FLATTEN_CACHE.with(|m| {
-            m.borrow_mut().insert(key, produced.clone());
+            m.borrow_mut().insert(key, (doc.clone(), produced.clone()));
         });
         produced
     }

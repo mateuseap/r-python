@@ -1,6 +1,6 @@
 // src/pretty_print/pretty_statements.rs
 
-use super::pretty_print::{concat, group, hardline, line, nest, nil, text, Doc, ToDoc};
+use super::pretty_print::{concat, hardline, nest, nil, text, Doc, ToDoc};
 use crate::ir::ast::{Expression, FormalArgument, Function, Statement};
 use std::rc::Rc;
 
@@ -256,7 +256,28 @@ impl ToDoc for Statement {
             }
 
             // ponytail: placeholder only; full class pretty print is future work (after parser phase).
-            Statement::ClassDef(class) => text(format!("class {}: ... end", class.name)),
+            // Fields first, then methods (the AST does not keep their interleaving).
+            Statement::ClassDef(class) => {
+                let fields = class.fields.iter().map(|f| {
+                    let kw = if f.mutable { "var" } else { "val" };
+                    concat(
+                        text(format!("{} {}: ", kw, f.name)),
+                        concat(
+                            f.field_type.to_doc(),
+                            concat(text(" = "), concat(f.initializer.to_doc(), text(";"))),
+                        ),
+                    )
+                });
+                let methods = class.methods.iter().map(|m| concat(m.to_doc(), text(";")));
+                let members: Vec<Rc<Doc>> = fields.chain(methods).collect();
+                concat(
+                    text(format!("class {}:", class.name)),
+                    concat(
+                        nest(4, concat(hardline(), join(hardline(), members))),
+                        concat(hardline(), text("end;")),
+                    ),
+                )
+            }
 
             Statement::FieldAssignment(obj, field, expr) => concat(
                 Expression::FieldAccess(obj.clone(), field.clone()).to_doc(),
@@ -303,17 +324,8 @@ impl ToDoc for Function {
     fn to_doc(&self) -> Rc<Doc> {
         // Mapeia cada argumento formal para sua representação em `Doc`.
         let params_docs: Vec<Rc<Doc>> = self.params.iter().map(|p| p.to_doc()).collect();
-        // Agrupa a lista de parâmetros. Se não couber em uma linha, quebra e indenta.
-        let params_doc = group(concat(
-            text("("),
-            concat(
-                nest(
-                    4,
-                    concat(line(), join(concat(text(","), line()), params_docs)),
-                ),
-                concat(line(), text(")")),
-            ),
-        ));
+        // ponytail: params stay on one line; add a break-friendly Doc if long signatures appear.
+        let params_doc = concat(text("("), concat(join(text(", "), params_docs), text(")")));
 
         // Formata o corpo da função. Se não houver corpo, imprime um bloco vazio.
         let body_doc = self
@@ -332,7 +344,7 @@ impl ToDoc for Function {
                         text(" -> "),
                         concat(
                             self.kind.to_doc(), // O tipo de retorno.
-                            concat(text(" "), body_doc),
+                            body_doc,
                         ),
                     ),
                 ),

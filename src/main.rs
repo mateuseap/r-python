@@ -20,7 +20,9 @@ pub mod type_checker;
 
 use crate::environment::environment::Environment;
 use crate::interpreter::statement_execute::execute_block;
+use crate::ir::ast::Type;
 use crate::parser::parse;
+use crate::type_checker::check_stmt;
 
 /// Pequeno driver para executar um programa R-Python de um arquivo.
 /// Uso: `cargo run -- <caminho_para_arquivo.rpy>`
@@ -46,7 +48,20 @@ fn main() {
     };
 
     if !rest.trim().is_empty() {
-        eprintln!("Aviso: código não consumido: '{}'", rest);
+        eprintln!("Erro de parsing: código não consumido: '{}'", rest.trim());
+        std::process::exit(1);
+    }
+
+    // Programs rejected by the type checker never run.
+    let mut type_env: Environment<Type> = Environment::new();
+    for stmt in &stmts {
+        match check_stmt(stmt.clone(), &type_env) {
+            Ok(next) => type_env = next,
+            Err(e) => {
+                eprintln!("Erro de tipo: {}", e);
+                std::process::exit(1);
+            }
+        }
     }
 
     let env = Environment::new();
