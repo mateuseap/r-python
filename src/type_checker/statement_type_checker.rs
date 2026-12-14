@@ -657,9 +657,13 @@ fn check_class_def_stmt(
         }
     }
     // Bodies are checked after every signature is known. Methods are not global
-    // functions, so the environment returned by each check is discarded.
+    // functions, so the environment returned by each check is discarded. The body is
+    // checked under the qualified name `Class.method`, which no call site can spell,
+    // so a method cannot call itself without a receiver.
     for method in &class.methods {
-        check_func_def_stmt(method.clone(), &new_env)?;
+        let mut qualified = method.clone();
+        qualified.name = format!("{}.{}", class.name, method.name);
+        check_func_def_stmt(qualified, &new_env)?;
     }
     Ok(new_env)
 }

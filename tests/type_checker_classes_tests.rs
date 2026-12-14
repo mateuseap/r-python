@@ -164,6 +164,12 @@ mod methods {
         let src = "class C: def get(self: C) -> Int: return 1; end; end";
         assert!(type_of(src, "get(C())").is_err());
     }
+
+    #[test]
+    fn method_body_cannot_call_itself_without_receiver() {
+        let src = "class C: def get(self: C) -> Int: return get(self); end; end";
+        assert!(check(src).is_err());
+    }
 }
 
 mod class_types_outside_classes {
