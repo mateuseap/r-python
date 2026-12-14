@@ -87,3 +87,14 @@ fn tac_flag_rejects_unsupported_constructs_and_bad_usage() {
         .code(2)
         .stderr(contains("uso:"));
 }
+
+#[test]
+fn equality_on_lists_is_rejected_by_the_type_checker() {
+    let path = std::env::temp_dir().join("rpython_cli_list_eq.rpy");
+    std::fs::write(&path, "val a = [1, 2]; val b = a == [1, 2];").unwrap();
+    cli()
+        .arg(&path)
+        .assert()
+        .failure()
+        .stderr(contains("Erro de tipo"));
+}

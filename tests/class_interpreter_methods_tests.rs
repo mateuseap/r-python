@@ -125,3 +125,13 @@ fn method_on_non_instance_reports_error() {
     };
     assert!(err.contains("only class instances"), "{err}");
 }
+
+#[test]
+fn instances_compare_by_identity() {
+    let env = run("class P: var x: Int = 0; end;
+         val a = P(); val b = a; val c = P();
+         val same = a == b; val diff = a != c")
+    .unwrap();
+    assert_eq!(value(&env, "same"), Expression::CTrue);
+    assert_eq!(value(&env, "diff"), Expression::CTrue);
+}

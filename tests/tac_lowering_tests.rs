@@ -205,3 +205,21 @@ fn golden_examples_match_saved_tac() {
         assert_eq!(out, expected, "golden mismatch for {name}");
     }
 }
+
+#[test]
+fn names_that_look_like_temps_labels_or_main_are_rejected() {
+    assert_eq!(
+        lower_err("val temp1 = 10; val y = (1 + 2) + temp1;"),
+        "[TAC Error] name 'temp1' is reserved in TAC"
+    );
+    assert_eq!(
+        lower_err("def L1() -> Int: return 1; end;"),
+        "[TAC Error] name 'L1' is reserved in TAC"
+    );
+    assert_eq!(
+        lower_err("def main() -> Int: return 1; end;"),
+        "[TAC Error] name 'main' is reserved in TAC"
+    );
+    // Similar names that cannot collide stay valid.
+    tac("val temp = 1; val L = 2; val main = 3; val templ1 = 4;");
+}

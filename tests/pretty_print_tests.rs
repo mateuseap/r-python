@@ -373,3 +373,13 @@ fn nested_member_access_and_method_calls_round_trip() {
     assert!(printed.contains("l.a.x = 2;"), "{printed}");
     assert!(printed.contains("val v = l.a.get();"), "{printed}");
 }
+
+#[test]
+fn compound_statements_inside_methods_and_top_level_defs_round_trip() {
+    assert_round_trip(
+        "class P: var x: Int = 0; \
+         def m(self: P) -> Int: if self.x > 0: return 1; else: return 2; end; end; \
+         def loop(self: P) -> Unit: while self.x < 3: self.x = self.x + 1; end; end; end; \
+         def f() -> Int: return 1; end; val y = f();",
+    );
+}
